@@ -11,7 +11,9 @@ import {
 } from './list-message-revisions-error';
 
 const DEFAULT_REVISION_PAGE_LIMIT = 20;
-const decodePageSize = Schema.decodeUnknown(MessageRevisionPageSizeSchema);
+const decodePageSize = Schema.decodeUnknownEffect(
+  MessageRevisionPageSizeSchema
+);
 
 /** Lists one newest-first page of immutable revisions for a message. */
 export const listMessageRevisions = (

@@ -6,12 +6,12 @@ import { WorkspaceInvitationIdSchema } from './workspace-invitation-id';
 /**
  * Closed lifecycle vocabulary selected by the current invitation head.
  */
-export const WorkspaceInvitationStatusSchema = Schema.Literal(
+export const WorkspaceInvitationStatusSchema = Schema.Literals([
   'pending',
   'accepted',
   'declined',
-  'cancelled'
-);
+  'cancelled',
+]);
 
 export type WorkspaceInvitationStatus =
   typeof WorkspaceInvitationStatusSchema.Type;

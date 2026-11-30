@@ -26,7 +26,7 @@ export const listCurrentProfiles = (
   ProfileRepository
 > =>
   Effect.gen(function* () {
-    const { profileIds } = yield* Schema.decodeUnknown(
+    const { profileIds } = yield* Schema.decodeUnknownEffect(
       ListCurrentProfilesInputSchema
     )(input).pipe(
       Effect.mapError(

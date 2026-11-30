@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { AnalysisResultSchema } from './analysis-result';
 
@@ -64,12 +64,12 @@ describe('AnalysisResultSchema', () => {
   });
 
   it('rejects a projection whose source metadata is inconsistent', () => {
-    const decoded = Schema.decodeUnknownEither(AnalysisResultSchema)({
+    const decoded = Schema.decodeUnknownResult(AnalysisResultSchema)({
       ...decisionResult,
       sourceCount: 2,
     });
 
-    expect(Either.isLeft(decoded)).toBe(true);
+    expect(Result.isFailure(decoded)).toBe(true);
   });
 
   it('decodes a confirmed review while preserving the proposed output', () => {
@@ -106,7 +106,7 @@ describe('AnalysisResultSchema', () => {
 
   it('rejects review metadata that disagrees with the projected status', () => {
     const candidate = decisionResult.candidates[0];
-    const decoded = Schema.decodeUnknownEither(AnalysisResultSchema)({
+    const decoded = Schema.decodeUnknownResult(AnalysisResultSchema)({
       ...decisionResult,
       candidates: [
         {
@@ -124,6 +124,6 @@ describe('AnalysisResultSchema', () => {
       ],
     });
 
-    expect(Either.isLeft(decoded)).toBe(true);
+    expect(Result.isFailure(decoded)).toBe(true);
   });
 });

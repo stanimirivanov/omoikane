@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStoreFeature,
@@ -91,14 +91,14 @@ export const withChannelMessageRevisions = () =>
               return;
             }
 
-            Either.match(result, {
-              onLeft: (error) => {
+            Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   messageRevisionsStatus: 'failed',
                   messageRevisionsError: toMessageRevisionsError(error),
                 });
               },
-              onRight: (page) => {
+              onSuccess: (page) => {
                 patchState(store, {
                   messageRevisions: page.revisions,
                   revisionNextCursor: page.nextCursor,
@@ -151,14 +151,14 @@ export const withChannelMessageRevisions = () =>
               return;
             }
 
-            Either.match(result, {
-              onLeft: (error) => {
+            Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   olderMessageRevisionsStatus: 'failed',
                   messageRevisionsError: toMessageRevisionsError(error),
                 });
               },
-              onRight: (page) => {
+              onSuccess: (page) => {
                 patchState(store, {
                   messageRevisions: appendUniqueRevisions(
                     store.messageRevisions(),

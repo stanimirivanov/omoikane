@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -49,16 +49,37 @@ const secondWorkspaceId = Schema.decodeUnknownSync(WorkspaceIdSchema)(
 );
 
 const configureStore = ({
-  listResult = Either.right([pending]),
-  inviteResult = Either.right(invitation),
-  acceptResult = Either.right({
+  listResult = Result.succeed([pending]),
+  inviteResult = Result.succeed(invitation),
+  acceptResult = Result.succeed({
     workspaceId: workspace.id,
     profileId: invitation.invitedProfileId,
     role: 'member' as const,
   }),
-  declineResult = Either.right(undefined),
-  ownerListResult = Either.right([managedPending]),
-  cancelResult = Either.right(undefined),
+  declineResult = Result.succeed(undefined),
+  ownerListResult = Result.succeed([managedPending]),
+  cancelResult = Result.succeed(undefined),
+}: {
+  listResult?: Awaited<
+    ReturnType<WorkspaceApplicationService['listPendingWorkspaceInvitations']>
+  >;
+  inviteResult?: Awaited<
+    ReturnType<WorkspaceApplicationService['inviteWorkspaceMemberByUsername']>
+  >;
+  acceptResult?: Awaited<
+    ReturnType<WorkspaceApplicationService['acceptWorkspaceInvitation']>
+  >;
+  declineResult?: Awaited<
+    ReturnType<WorkspaceApplicationService['declineWorkspaceInvitation']>
+  >;
+  ownerListResult?: Awaited<
+    ReturnType<
+      WorkspaceApplicationService['listPendingWorkspaceInvitationsForOwner']
+    >
+  >;
+  cancelResult?: Awaited<
+    ReturnType<WorkspaceApplicationService['cancelWorkspaceInvitation']>
+  >;
 } = {}) => {
   const service = {
     listPendingWorkspaceInvitations: vi.fn().mockResolvedValue(listResult),
@@ -118,7 +139,7 @@ describe('WorkspaceInvitationsStore', () => {
       invitationId: invitation.id,
     });
     const { store } = configureStore({
-      acceptResult: Either.left(failure),
+      acceptResult: Result.fail(failure),
     });
     await store.load();
 
@@ -145,7 +166,7 @@ describe('WorkspaceInvitationsStore', () => {
       workspaceId: workspace.id,
       profileId: invitation.invitedProfileId,
     });
-    const { store } = configureStore({ inviteResult: Either.left(failure) });
+    const { store } = configureStore({ inviteResult: Result.fail(failure) });
     await store.load();
     await store.loadManagedInvitations(workspace.id);
 
@@ -176,7 +197,7 @@ describe('WorkspaceInvitationsStore', () => {
     const failure = new WorkspaceInvitationCancellationNotAllowedError({
       invitationId: invitation.id,
     });
-    const { store } = configureStore({ cancelResult: Either.left(failure) });
+    const { store } = configureStore({ cancelResult: Result.fail(failure) });
     await store.loadManagedInvitations(workspace.id);
 
     await expect(store.cancel(invitation.id)).resolves.toBe(false);
@@ -199,25 +220,25 @@ describe('WorkspaceInvitationsStore', () => {
   it('ignores an owner-list response after workspace navigation', async () => {
     let resolveFirst:
       | ((
-          result: Either.Either<
+          result: Result.Result<
             readonly PendingWorkspaceInvitationForOwner[],
             never
           >
         ) => void)
       | undefined;
     const firstResult = new Promise<
-      Either.Either<readonly PendingWorkspaceInvitationForOwner[], never>
+      Result.Result<readonly PendingWorkspaceInvitationForOwner[], never>
     >((resolve) => {
       resolveFirst = resolve;
     });
     const { store, service } = configureStore();
     service.listPendingWorkspaceInvitationsForOwner
       .mockReturnValueOnce(firstResult)
-      .mockResolvedValueOnce(Either.right([]));
+      .mockResolvedValueOnce(Result.succeed([]));
 
     const firstLoad = store.loadManagedInvitations(workspace.id);
     await store.loadManagedInvitations(secondWorkspaceId);
-    resolveFirst?.(Either.right([managedPending]));
+    resolveFirst?.(Result.succeed([managedPending]));
     await firstLoad;
 
     expect(store.ownerWorkspaceId()).toBe(secondWorkspaceId);
@@ -229,7 +250,7 @@ describe('WorkspaceInvitationsStore', () => {
       cause: 'offline',
     });
     const { store, service } = configureStore({
-      listResult: Either.left(failure),
+      listResult: Result.fail(failure),
     });
 
     await store.load();
@@ -237,7 +258,7 @@ describe('WorkspaceInvitationsStore', () => {
     expect(store.error()?.message).toContain('currently unavailable');
 
     service.listPendingWorkspaceInvitations.mockResolvedValueOnce(
-      Either.right([pending])
+      Result.succeed([pending])
     );
     await store.load();
     expect(store.loadStatus()).toBe('loaded');

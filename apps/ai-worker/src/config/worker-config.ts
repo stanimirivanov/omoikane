@@ -1,57 +1,61 @@
 import { hostname } from 'node:os';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 
 const RequiredTextSchema = Schema.Trim.pipe(
-  Schema.nonEmptyString(),
-  Schema.maxLength(128),
-  Schema.pattern(/^[^\r\n]+$/u)
+  Schema.check(Schema.isNonEmpty()),
+  Schema.check(Schema.isMaxLength(128)),
+  Schema.check(Schema.isPattern(/^[^\r\n]+$/u))
 );
 
 const SecretTextSchema = Schema.Trim.pipe(
-  Schema.nonEmptyString(),
-  Schema.maxLength(4096),
-  Schema.pattern(/^[^\r\n]+$/u)
+  Schema.check(Schema.isNonEmpty()),
+  Schema.check(Schema.isMaxLength(4096)),
+  Schema.check(Schema.isPattern(/^[^\r\n]+$/u))
 );
 
 const PortSchema = Schema.NumberFromString.pipe(
-  Schema.int(),
-  Schema.between(1, 65_535)
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))
 );
 
 const PositiveMillisecondsSchema = Schema.NumberFromString.pipe(
-  Schema.int(),
-  Schema.between(10, 30_000)
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isBetween({ minimum: 10, maximum: 30_000 }))
 );
 
 const HttpUrlSchema = RequiredTextSchema.pipe(
-  Schema.filter(
-    (value) => {
-      try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-    { message: () => 'Expected an absolute HTTP(S) URL.' }
+  Schema.check(
+    Schema.makeFilter(
+      (value) => {
+        try {
+          const url = new URL(value);
+          return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Expected an absolute HTTP(S) URL.' }
+    )
   )
 );
 
 const OllamaBaseUrlSchema = HttpUrlSchema.pipe(
-  Schema.filter(
-    (value) => {
-      const url = new URL(value);
-      return (
-        url.username.length === 0 &&
-        url.password.length === 0 &&
-        url.search.length === 0 &&
-        url.hash.length === 0
-      );
-    },
-    {
-      message: () =>
-        'Expected an Ollama base URL without credentials or query data.',
-    }
+  Schema.check(
+    Schema.makeFilter(
+      (value) => {
+        const url = new URL(value);
+        return (
+          url.username.length === 0 &&
+          url.password.length === 0 &&
+          url.search.length === 0 &&
+          url.hash.length === 0
+        );
+      },
+      {
+        message:
+          'Expected an Ollama base URL without credentials or query data.',
+      }
+    )
   )
 );
 
@@ -59,7 +63,7 @@ const DecisionForensicsConfigSchema = Schema.Struct({
   providerKind: Schema.Literal('ollama'),
   baseUrl: OllamaBaseUrlSchema,
   model: RequiredTextSchema.pipe(
-    Schema.pattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u)
+    Schema.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u))
   ),
   timeoutMilliseconds: PositiveMillisecondsSchema,
 });
@@ -74,8 +78,8 @@ const WorkerConfigSchema = Schema.Struct({
   supabaseSecretKey: SecretTextSchema,
   pollIntervalMilliseconds: PositiveMillisecondsSchema,
   jobLeaseSeconds: Schema.NumberFromString.pipe(
-    Schema.int(),
-    Schema.between(1, 300)
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isBetween({ minimum: 1, maximum: 300 }))
   ),
   drainTimeoutMilliseconds: PositiveMillisecondsSchema,
   readinessTimeoutMilliseconds: PositiveMillisecondsSchema,
@@ -83,15 +87,17 @@ const WorkerConfigSchema = Schema.Struct({
   telemetryShutdownTimeoutMilliseconds: PositiveMillisecondsSchema,
   decisionForensics: Schema.NullOr(DecisionForensicsConfigSchema),
 }).pipe(
-  Schema.filter(
-    (config) =>
-      config.decisionForensics === null ||
-      config.decisionForensics.timeoutMilliseconds + 5000 <=
-        config.jobLeaseSeconds * 1000,
-    {
-      message: () =>
-        'Expected the Ollama timeout plus a five-second completion margin to fit within the job lease.',
-    }
+  Schema.check(
+    Schema.makeFilter(
+      (config) =>
+        config.decisionForensics === null ||
+        config.decisionForensics.timeoutMilliseconds + 5000 <=
+          config.jobLeaseSeconds * 1000,
+      {
+        message:
+          'Expected the Ollama timeout plus a five-second completion margin to fit within the job lease.',
+      }
+    )
   )
 );
 
@@ -138,7 +144,7 @@ const decisionForensicsConfig = (environment: NodeJS.ProcessEnv): unknown => {
 export const readWorkerConfig = (
   environment: NodeJS.ProcessEnv
 ): WorkerConfig => {
-  const decoded = Schema.decodeUnknownEither(WorkerConfigSchema)({
+  const decoded = Schema.decodeUnknownResult(WorkerConfigSchema)({
     environment: configuredValue(environment['OMOIKANE_ENV'], 'local'),
     host: configuredValue(environment['OMOIKANE_AI_WORKER_HOST'], '0.0.0.0'),
     port: configuredValue(environment['OMOIKANE_AI_WORKER_PORT'], '3334'),
@@ -180,9 +186,9 @@ export const readWorkerConfig = (
     decisionForensics: decisionForensicsConfig(environment),
   });
 
-  if (Either.isLeft(decoded)) {
-    throw new InvalidWorkerConfigError(decoded.left);
+  if (Result.isFailure(decoded)) {
+    throw new InvalidWorkerConfigError(decoded.failure);
   }
 
-  return decoded.right;
+  return decoded.success;
 };

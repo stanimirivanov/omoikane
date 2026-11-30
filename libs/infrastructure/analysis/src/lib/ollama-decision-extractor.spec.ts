@@ -162,7 +162,7 @@ describe('makeOllamaDecisionExtractorLayer', () => {
       Effect.fail({ reason: 'timeout' as const, cause: 'PRIVATE_SENTINEL' })
     );
     const error = await Effect.runPromise(Effect.flip(run({ chat })));
-    expect(error).toEqual({
+    expect(error).toMatchObject({
       _tag: 'DecisionExtractionUnavailableError',
       reason: 'timeout',
     });

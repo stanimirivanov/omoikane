@@ -10,9 +10,11 @@ export const AVATAR_URL_MAX_LENGTH = 2048;
  * domain deliberately models a validated string rather than the runtime-bound
  * `URL` class so it remains usable without DOM or Node ambient APIs.
  */
-export const AvatarUrlSchema = Schema.NonEmptyTrimmedString.pipe(
-  Schema.maxLength(AVATAR_URL_MAX_LENGTH),
-  Schema.pattern(/^https:\/\/[^\s/?#:@]+(?::[0-9]{1,5})?(?:[/?#]\S*)?$/),
+export const AvatarUrlSchema = Schema.Trimmed.check(Schema.isNonEmpty()).pipe(
+  Schema.check(Schema.isMaxLength(AVATAR_URL_MAX_LENGTH)),
+  Schema.check(
+    Schema.isPattern(/^https:\/\/[^\s/?#:@]+(?::[0-9]{1,5})?(?:[/?#]\S*)?$/)
+  ),
   Schema.brand('AvatarUrl')
 );
 

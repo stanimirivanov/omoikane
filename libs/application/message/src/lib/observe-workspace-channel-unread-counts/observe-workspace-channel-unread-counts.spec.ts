@@ -1,4 +1,4 @@
-import { Chunk, Effect, Either, Stream } from 'effect';
+import { Effect, Result, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { MessageRepositoryUnavailableError } from '../repository';
 import { channelId, makeUnreadRepository } from '../testing';
@@ -16,12 +16,12 @@ describe('observeWorkspaceChannelUnreadCounts', () => {
 
     const snapshots = await Effect.runPromise(
       observeWorkspaceChannelUnreadCounts({ workspaceId }).pipe(
-        Stream.provideLayer(repository.repositoryLayer),
+        Stream.provide(repository.repositoryLayer),
         Stream.runCollect
       )
     );
 
-    expect(Chunk.toReadonlyArray(snapshots)).toEqual([counts, counts]);
+    expect(snapshots).toEqual([counts, counts]);
     expect(repository.unreadChangesByWorkspace).toHaveBeenCalledExactlyOnceWith(
       workspaceId
     );
@@ -34,15 +34,15 @@ describe('observeWorkspaceChannelUnreadCounts', () => {
       const repository = makeUnreadRepository({});
       const result = await Effect.runPromise(
         observeWorkspaceChannelUnreadCounts(input).pipe(
-          Stream.provideLayer(repository.repositoryLayer),
+          Stream.provide(repository.repositoryLayer),
           Stream.runCollect,
-          Effect.either
+          Effect.result
         )
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left._tag).toBe(
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe(
           'InvalidWorkspaceUnreadObservationInputError'
         );
       }
@@ -61,13 +61,13 @@ describe('observeWorkspaceChannelUnreadCounts', () => {
 
     const result = await Effect.runPromise(
       observeWorkspaceChannelUnreadCounts({ workspaceId }).pipe(
-        Stream.provideLayer(repository.repositoryLayer),
+        Stream.provide(repository.repositoryLayer),
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
     expect(repository.listUnreadByWorkspace).not.toHaveBeenCalled();
   });
 });

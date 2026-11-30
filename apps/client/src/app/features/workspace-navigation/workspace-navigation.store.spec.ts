@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -57,20 +57,21 @@ const otherWorkspace: Workspace = {
 };
 
 const configureStore = (
-  result: Either.Either<
+  result: Result.Result<
     readonly Workspace[],
     WorkspaceRepositoryReadError
-  > = Either.right([workspace]),
-  creationResult: Either.Either<Workspace, CreateWorkspaceError> = Either.right(
-    createdWorkspace
-  ),
-  updateResult: Either.Either<Workspace, UpdateWorkspaceError> = Either.right(
+  > = Result.succeed([workspace]),
+  creationResult: Result.Result<
+    Workspace,
+    CreateWorkspaceError
+  > = Result.succeed(createdWorkspace),
+  updateResult: Result.Result<Workspace, UpdateWorkspaceError> = Result.succeed(
     updatedWorkspace
   ),
-  archiveResult: Either.Either<void, ArchiveWorkspaceError> = Either.right(
+  archiveResult: Result.Result<void, ArchiveWorkspaceError> = Result.succeed(
     undefined
   ),
-  departureResult: Either.Either<void, LeaveWorkspaceError> = Either.right(
+  departureResult: Result.Result<void, LeaveWorkspaceError> = Result.succeed(
     undefined
   )
 ) => {
@@ -131,7 +132,7 @@ describe('WorkspaceNavigationStore', () => {
 
   it('reconciles realtime access loss and clears an inaccessible selection', async () => {
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     await store.load();
     store.select(workspace.id);
@@ -171,9 +172,9 @@ describe('WorkspaceNavigationStore', () => {
 
   it('reconciles invitation access while initial discovery is in flight', async () => {
     let resolveLoad:
-      | ((value: Either.Either<readonly Workspace[], never>) => void)
+      | ((value: Result.Result<readonly Workspace[], never>) => void)
       | undefined;
-    const result = new Promise<Either.Either<readonly Workspace[], never>>(
+    const result = new Promise<Result.Result<readonly Workspace[], never>>(
       (resolve) => {
         resolveLoad = resolve;
       }
@@ -183,7 +184,7 @@ describe('WorkspaceNavigationStore', () => {
 
     const loading = store.load();
     store.includeAccessibleWorkspace(createdWorkspace);
-    resolveLoad?.(Either.right([workspace]));
+    resolveLoad?.(Result.succeed([workspace]));
     await loading;
 
     expect(store.workspaces()).toEqual([workspace, createdWorkspace]);
@@ -194,7 +195,7 @@ describe('WorkspaceNavigationStore', () => {
       cause: new Error('Provider unavailable'),
     });
 
-    const { store, service } = configureStore(Either.left(failure));
+    const { store, service } = configureStore(Result.fail(failure));
 
     await store.load();
 
@@ -204,7 +205,7 @@ describe('WorkspaceNavigationStore', () => {
     });
 
     service.listAccessibleWorkspaces.mockResolvedValueOnce(
-      Either.right([workspace])
+      Result.succeed([workspace])
     );
 
     await store.load();
@@ -256,8 +257,8 @@ describe('WorkspaceNavigationStore', () => {
       slug: 'product-design',
     });
     const { store } = configureStore(
-      Either.right([workspace]),
-      Either.left(failure)
+      Result.succeed([workspace]),
+      Result.fail(failure)
     );
 
     await store.load();
@@ -315,9 +316,9 @@ describe('WorkspaceNavigationStore', () => {
     ],
   ])('retains navigation and presents $._tag', async (failure, message) => {
     const { store } = configureStore(
-      Either.right([workspace]),
+      Result.succeed([workspace]),
       undefined,
-      Either.left(failure)
+      Result.fail(failure)
     );
     await store.load();
     store.select(workspace.id);
@@ -341,15 +342,15 @@ describe('WorkspaceNavigationStore', () => {
 
   it('ignores an update result after selection moves elsewhere and back', async () => {
     let resolveUpdate:
-      | ((result: Either.Either<Workspace, never>) => void)
+      | ((result: Result.Result<Workspace, never>) => void)
       | undefined;
-    const updateResult = new Promise<Either.Either<Workspace, never>>(
+    const updateResult = new Promise<Result.Result<Workspace, never>>(
       (resolve) => {
         resolveUpdate = resolve;
       }
     );
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     service.updateWorkspace.mockReturnValue(updateResult);
     await store.load();
@@ -362,7 +363,7 @@ describe('WorkspaceNavigationStore', () => {
     });
     store.select(otherWorkspace.id);
     store.select(workspace.id);
-    resolveUpdate?.(Either.right(updatedWorkspace));
+    resolveUpdate?.(Result.succeed(updatedWorkspace));
 
     await expect(staleUpdate).resolves.toBeNull();
     expect(store.workspaces()).toEqual([workspace, otherWorkspace]);
@@ -371,7 +372,7 @@ describe('WorkspaceNavigationStore', () => {
 
   it('removes an archived workspace and clears its selection', async () => {
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     await store.load();
     store.select(workspace.id);
@@ -400,10 +401,10 @@ describe('WorkspaceNavigationStore', () => {
       workspaceId: workspace.id,
     });
     const { store } = configureStore(
-      Either.right([workspace]),
+      Result.succeed([workspace]),
       undefined,
       undefined,
-      Either.left(failure)
+      Result.fail(failure)
     );
     await store.load();
     store.select(workspace.id);
@@ -424,13 +425,13 @@ describe('WorkspaceNavigationStore', () => {
 
   it('reconciles a successful archive without disturbing a newer selection', async () => {
     let resolveArchive:
-      | ((result: Either.Either<void, never>) => void)
+      | ((result: Result.Result<void, never>) => void)
       | undefined;
-    const archiveResult = new Promise<Either.Either<void, never>>((resolve) => {
+    const archiveResult = new Promise<Result.Result<void, never>>((resolve) => {
       resolveArchive = resolve;
     });
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     service.archiveWorkspace.mockReturnValue(archiveResult);
     await store.load();
@@ -438,7 +439,7 @@ describe('WorkspaceNavigationStore', () => {
 
     const archive = store.archiveSelectedWorkspace();
     store.select(otherWorkspace.id);
-    resolveArchive?.(Either.right(undefined));
+    resolveArchive?.(Result.succeed(undefined));
 
     await expect(archive).resolves.toBe(workspace.id);
     expect(store.workspaces()).toEqual([otherWorkspace]);
@@ -451,15 +452,15 @@ describe('WorkspaceNavigationStore', () => {
       workspaceId: workspace.id,
     });
     let resolveArchive:
-      | ((result: Either.Either<void, ArchiveWorkspaceError>) => void)
+      | ((result: Result.Result<void, ArchiveWorkspaceError>) => void)
       | undefined;
     const archiveResult = new Promise<
-      Either.Either<void, ArchiveWorkspaceError>
+      Result.Result<void, ArchiveWorkspaceError>
     >((resolve) => {
       resolveArchive = resolve;
     });
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     service.archiveWorkspace.mockReturnValue(archiveResult);
     await store.load();
@@ -467,7 +468,7 @@ describe('WorkspaceNavigationStore', () => {
 
     const archive = store.archiveSelectedWorkspace();
     store.select(otherWorkspace.id);
-    resolveArchive?.(Either.left(failure));
+    resolveArchive?.(Result.fail(failure));
 
     await expect(archive).resolves.toBeNull();
     expect(store.workspaces()).toEqual([workspace, otherWorkspace]);
@@ -478,7 +479,7 @@ describe('WorkspaceNavigationStore', () => {
 
   it('removes a departed workspace and clears its selection', async () => {
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     await store.load();
     store.select(workspace.id);
@@ -508,11 +509,11 @@ describe('WorkspaceNavigationStore', () => {
     ],
   ])('retains navigation and presents $._tag', async (failure, message) => {
     const { store } = configureStore(
-      Either.right([workspace]),
+      Result.succeed([workspace]),
       undefined,
       undefined,
       undefined,
-      Either.left(failure)
+      Result.fail(failure)
     );
     await store.load();
     store.select(workspace.id);
@@ -531,15 +532,15 @@ describe('WorkspaceNavigationStore', () => {
 
   it('reconciles a successful departure without disturbing a newer selection', async () => {
     let resolveDeparture:
-      | ((result: Either.Either<void, never>) => void)
+      | ((result: Result.Result<void, never>) => void)
       | undefined;
-    const departureResult = new Promise<Either.Either<void, never>>(
+    const departureResult = new Promise<Result.Result<void, never>>(
       (resolve) => {
         resolveDeparture = resolve;
       }
     );
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     service.leaveWorkspace.mockReturnValue(departureResult);
     await store.load();
@@ -547,7 +548,7 @@ describe('WorkspaceNavigationStore', () => {
 
     const departure = store.leaveSelectedWorkspace();
     store.select(otherWorkspace.id);
-    resolveDeparture?.(Either.right(undefined));
+    resolveDeparture?.(Result.succeed(undefined));
 
     await expect(departure).resolves.toBe(workspace.id);
     expect(store.workspaces()).toEqual([otherWorkspace]);
@@ -560,15 +561,15 @@ describe('WorkspaceNavigationStore', () => {
       workspaceId: workspace.id,
     });
     let resolveDeparture:
-      | ((result: Either.Either<void, LeaveWorkspaceError>) => void)
+      | ((result: Result.Result<void, LeaveWorkspaceError>) => void)
       | undefined;
     const departureResult = new Promise<
-      Either.Either<void, LeaveWorkspaceError>
+      Result.Result<void, LeaveWorkspaceError>
     >((resolve) => {
       resolveDeparture = resolve;
     });
     const { store, service } = configureStore(
-      Either.right([workspace, otherWorkspace])
+      Result.succeed([workspace, otherWorkspace])
     );
     service.leaveWorkspace.mockReturnValue(departureResult);
     await store.load();
@@ -576,7 +577,7 @@ describe('WorkspaceNavigationStore', () => {
 
     const departure = store.leaveSelectedWorkspace();
     store.select(otherWorkspace.id);
-    resolveDeparture?.(Either.left(failure));
+    resolveDeparture?.(Result.fail(failure));
 
     await expect(departure).resolves.toBeNull();
     expect(store.workspaces()).toEqual([workspace, otherWorkspace]);

@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
 import { leftWorkspaceRow, makeWorkspaceCommandClientStub } from '../testing';
@@ -66,12 +66,12 @@ describe('leaveWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      leaveWorkspace(stub.client, workspaceId).pipe(Effect.either)
+      leaveWorkspace(stub.client, workspaceId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({ _tag: tag, workspaceId });
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({ _tag: tag, workspaceId });
     }
   });
 
@@ -82,12 +82,12 @@ describe('leaveWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      leaveWorkspace(stub.client, workspaceId).pipe(Effect.either)
+      leaveWorkspace(stub.client, workspaceId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 
@@ -109,12 +109,12 @@ describe('leaveWorkspace', () => {
     const stub = makeWorkspaceCommandClientStub({ data, error: null });
 
     const result = await Effect.runPromise(
-      leaveWorkspace(stub.client, workspaceId).pipe(Effect.either)
+      leaveWorkspace(stub.client, workspaceId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceMemberDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceMemberDataError');
     }
   });
 });

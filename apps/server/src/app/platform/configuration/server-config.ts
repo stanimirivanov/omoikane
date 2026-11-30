@@ -1,23 +1,25 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 
 const PortSchema = Schema.NumberFromString.pipe(
-  Schema.int(),
-  Schema.between(1, 65_535)
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))
 );
 
-const RequiredTextSchema = Schema.Trim.pipe(Schema.nonEmptyString());
+const RequiredTextSchema = Schema.Trim.pipe(Schema.check(Schema.isNonEmpty()));
 
 const HttpUrlSchema = RequiredTextSchema.pipe(
-  Schema.filter(
-    (value) => {
-      try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-    { message: () => 'Expected an absolute HTTP(S) URL.' }
+  Schema.check(
+    Schema.makeFilter(
+      (value) => {
+        try {
+          const url = new URL(value);
+          return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Expected an absolute HTTP(S) URL.' }
+    )
   )
 );
 
@@ -30,14 +32,14 @@ const ServerConfigSchema = Schema.Struct({
   supabaseAnonKey: RequiredTextSchema,
   supabaseSecretKey: RequiredTextSchema,
   readinessTimeoutMilliseconds: Schema.NumberFromString.pipe(
-    Schema.int(),
-    Schema.between(100, 30_000)
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isBetween({ minimum: 100, maximum: 30_000 }))
   ),
   allowedOrigins: Schema.Array(HttpUrlSchema),
   telemetryEndpoint: Schema.NullOr(HttpUrlSchema),
   telemetryShutdownTimeoutMilliseconds: Schema.NumberFromString.pipe(
-    Schema.int(),
-    Schema.between(100, 30_000)
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isBetween({ minimum: 100, maximum: 30_000 }))
   ),
 });
 
@@ -78,7 +80,7 @@ const configuredSupabaseSecretKey = (
 export const readServerConfig = (
   environment: NodeJS.ProcessEnv
 ): ServerConfig => {
-  const decoded = Schema.decodeUnknownEither(ServerConfigSchema)({
+  const decoded = Schema.decodeUnknownResult(ServerConfigSchema)({
     environment: configuredValue(environment['OMOIKANE_ENV'], 'local'),
     host: configuredValue(environment['OMOIKANE_SERVER_HOST'], '0.0.0.0'),
     port: configuredValue(environment['OMOIKANE_SERVER_PORT'], '3333'),
@@ -113,9 +115,9 @@ export const readServerConfig = (
     ),
   });
 
-  if (Either.isLeft(decoded)) {
-    throw new InvalidServerConfigError(decoded.left);
+  if (Result.isFailure(decoded)) {
+    throw new InvalidServerConfigError(decoded.failure);
   }
 
-  return decoded.right;
+  return decoded.success;
 };

@@ -25,7 +25,7 @@ import {
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions';
-import * as EffectOtelTracer from '@effect/opentelemetry/Tracer';
+import * as EffectOtelTracer from '@effect/opentelemetry/OtelTracer';
 import { Effect, Layer } from 'effect';
 import type { AnalysisRunProcessingTraceContext } from '@omoikane/application/analysis';
 import type { WorkerConfig } from '../config/worker-config';

@@ -1,4 +1,4 @@
-import * as EffectOtelTracer from '@effect/opentelemetry/Tracer';
+import * as EffectOtelTracer from '@effect/opentelemetry/OtelTracer';
 import {
   AggregationTemporality,
   InMemoryMetricExporter,

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   InvalidEditedMessageContentError,
@@ -57,7 +57,7 @@ const makeDeferredPromise = <Value>() => {
 
 const configureStore = (
   messageApplication: Partial<MessageApplicationService>,
-  listCurrentProfiles = vi.fn().mockResolvedValue(Either.right([]))
+  listCurrentProfiles = vi.fn().mockResolvedValue(Result.succeed([]))
 ) => {
   const observeChannelMessages =
     messageApplication.observeChannelMessages ??
@@ -120,7 +120,7 @@ const makeRealtimeObserver = () => {
 describe('ChannelMessagesStore', () => {
   it('loads messages for the selected channel', async () => {
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
@@ -158,7 +158,7 @@ describe('ChannelMessagesStore', () => {
 
     const listChannelMessages = vi
       .fn()
-      .mockResolvedValue(Either.left(applicationError));
+      .mockResolvedValue(Result.fail(applicationError));
 
     const { store } = configureStore({ listChannelMessages });
 
@@ -190,14 +190,14 @@ describe('ChannelMessagesStore', () => {
       content: 'Second' as MessageContent,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [firstMessage, secondMessage],
         nextCursor: null,
       })
     );
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValue(Either.right([authorProfile]));
+      .mockResolvedValue(Result.succeed([authorProfile]));
     const { store } = configureStore(
       { listChannelMessages },
       listCurrentProfiles
@@ -225,14 +225,14 @@ describe('ChannelMessagesStore', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
     );
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValue(Either.left(new Error('Profiles unavailable')));
+      .mockResolvedValue(Result.fail(new Error('Profiles unavailable')));
     const { store } = configureStore(
       { listChannelMessages },
       listCurrentProfiles
@@ -275,21 +275,21 @@ describe('ChannelMessagesStore', () => {
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [firstMessage],
           nextCursor,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [olderKnownAuthorMessage, olderNewAuthorMessage],
           nextCursor: null,
         })
       );
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([authorProfile]))
-      .mockResolvedValueOnce(Either.right([secondAuthorProfile]));
+      .mockResolvedValueOnce(Result.succeed([authorProfile]))
+      .mockResolvedValueOnce(Result.succeed([secondAuthorProfile]));
     const { store } = configureStore(
       { listChannelMessages },
       listCurrentProfiles
@@ -325,17 +325,17 @@ describe('ChannelMessagesStore', () => {
       content: 'Second channel' as MessageContent,
     };
     const firstProfiles =
-      makeDeferredPromise<Either.Either<readonly Profile[], never>>();
+      makeDeferredPromise<Result.Result<readonly Profile[], never>>();
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [firstMessage],
           nextCursor: null,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [secondMessage],
           nextCursor: null,
         })
@@ -343,7 +343,7 @@ describe('ChannelMessagesStore', () => {
     const listCurrentProfiles = vi
       .fn()
       .mockReturnValueOnce(firstProfiles.promise)
-      .mockResolvedValueOnce(Either.right([secondAuthorProfile]));
+      .mockResolvedValueOnce(Result.succeed([secondAuthorProfile]));
     const { store } = configureStore(
       { listChannelMessages },
       listCurrentProfiles
@@ -356,7 +356,7 @@ describe('ChannelMessagesStore', () => {
 
     await store.selectChannel(secondChannelId);
 
-    firstProfiles.resolve(Either.right([authorProfile]));
+    firstProfiles.resolve(Result.succeed([authorProfile]));
     await firstSelection;
 
     expect(store.channelId()).toBe(secondChannelId);
@@ -376,12 +376,12 @@ describe('ChannelMessagesStore', () => {
     };
 
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
     );
-    const createMessage = vi.fn().mockResolvedValue(Either.right(message));
+    const createMessage = vi.fn().mockResolvedValue(Result.succeed(message));
 
     const { store } = configureStore({
       listChannelMessages,
@@ -424,18 +424,18 @@ describe('ChannelMessagesStore', () => {
       editedAt: null,
     };
 
-    const creation = makeDeferredPromise<Either.Either<Message, never>>();
+    const creation = makeDeferredPromise<Result.Result<Message, never>>();
 
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [],
           nextCursor: null,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [secondChannelMessage],
           nextCursor: null,
         })
@@ -460,7 +460,7 @@ describe('ChannelMessagesStore', () => {
     expect(store.messages()).toEqual([secondChannelMessage]);
     expect(store.sendMessageStatus()).toBe('idle');
 
-    creation.resolve(Either.right(createdMessage));
+    creation.resolve(Result.succeed(createdMessage));
 
     await expect(creationResult).resolves.toBe(false);
 
@@ -479,13 +479,13 @@ describe('ChannelMessagesStore', () => {
 
   it('keeps the composer failure separate from message loading state', async () => {
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
     );
     const createMessage = vi.fn().mockResolvedValue(
-      Either.left(
+      Result.fail(
         new InvalidMessageContentError({
           cause: new Error('Blank content'),
         })
@@ -527,7 +527,7 @@ describe('ChannelMessagesStore', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
@@ -535,7 +535,7 @@ describe('ChannelMessagesStore', () => {
     const createMessage = vi
       .fn()
       .mockResolvedValue(
-        Either.left(new MessageCreationNotAllowedError({ channelId }))
+        Result.fail(new MessageCreationNotAllowedError({ channelId }))
       );
     const { store } = configureStore({
       listChannelMessages,
@@ -571,12 +571,14 @@ describe('ChannelMessagesStore message editing', () => {
       editedAt: new Date('2026-07-28T08:00:00.000Z'),
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
     );
-    const editMessage = vi.fn().mockResolvedValue(Either.right(editedMessage));
+    const editMessage = vi
+      .fn()
+      .mockResolvedValue(Result.succeed(editedMessage));
 
     const { store } = configureStore({
       listChannelMessages,
@@ -624,18 +626,18 @@ describe('ChannelMessagesStore message editing', () => {
       editedAt: null,
     };
 
-    const edit = makeDeferredPromise<Either.Either<Message, never>>();
+    const edit = makeDeferredPromise<Result.Result<Message, never>>();
 
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [originalMessage],
           nextCursor: null,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [secondChannelMessage],
           nextCursor: null,
         })
@@ -660,7 +662,7 @@ describe('ChannelMessagesStore message editing', () => {
     expect(store.messages()).toEqual([secondChannelMessage]);
     expect(store.editMessageStatus()).toBe('idle');
 
-    edit.resolve(Either.right(editedMessage));
+    edit.resolve(Result.succeed(editedMessage));
 
     await expect(editResult).resolves.toBe(false);
 
@@ -688,13 +690,13 @@ describe('ChannelMessagesStore message editing', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
     );
     const editMessage = vi.fn().mockResolvedValue(
-      Either.left(
+      Result.fail(
         new InvalidEditedMessageContentError({
           cause: new Error('Blank content'),
         })
@@ -730,7 +732,7 @@ describe('ChannelMessagesStore message editing', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
@@ -738,7 +740,7 @@ describe('ChannelMessagesStore message editing', () => {
     const editMessage = vi
       .fn()
       .mockResolvedValue(
-        Either.left(new MessageContentUnchangedError({ messageId: message.id }))
+        Result.fail(new MessageContentUnchangedError({ messageId: message.id }))
       );
     const { store } = configureStore({
       listChannelMessages,
@@ -781,7 +783,7 @@ describe('ChannelMessagesStore message deletion', () => {
     };
 
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
@@ -789,7 +791,7 @@ describe('ChannelMessagesStore message deletion', () => {
 
     const deleteMessage = vi
       .fn()
-      .mockResolvedValue(Either.right(deletedMessage));
+      .mockResolvedValue(Result.succeed(deletedMessage));
 
     const { store } = configureStore({
       listChannelMessages,
@@ -821,14 +823,14 @@ describe('ChannelMessagesStore message deletion', () => {
     };
 
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
     );
 
     const deleteMessage = vi.fn().mockResolvedValue(
-      Either.left(
+      Result.fail(
         new MessageMutationNotAllowedError({
           messageId: message.id,
           operation: 'delete',
@@ -859,7 +861,7 @@ describe('ChannelMessagesStore message deletion', () => {
   });
 
   it('ignores a deletion result after another channel is selected', async () => {
-    const deletion = makeDeferredPromise<Either.Either<Message, never>>();
+    const deletion = makeDeferredPromise<Result.Result<Message, never>>();
 
     const secondChannelId = '00000000-0000-4000-8000-000000000003' as ChannelId;
 
@@ -897,13 +899,13 @@ describe('ChannelMessagesStore message deletion', () => {
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [message],
           nextCursor: null,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [secondChannelMessage],
           nextCursor: null,
         })
@@ -928,7 +930,7 @@ describe('ChannelMessagesStore message deletion', () => {
     expect(store.messages()).toEqual([secondChannelMessage]);
     expect(store.deleteMessageStatus()).toBe('idle');
 
-    deletion.resolve(Either.right(deletedMessage));
+    deletion.resolve(Result.succeed(deletedMessage));
 
     await expect(deletionResult).resolves.toBe(false);
 
@@ -958,11 +960,11 @@ describe('ChannelMessagesStore realtime synchronization', () => {
       editedAt: null,
     };
     const profileResult =
-      makeDeferredPromise<Either.Either<readonly Profile[], never>>();
+      makeDeferredPromise<Result.Result<readonly Profile[], never>>();
     const { store } = configureStore(
       {
         listChannelMessages: vi.fn().mockResolvedValue(
-          Either.right({
+          Result.succeed({
             messages: [initialMessage],
             nextCursor: null,
           })
@@ -979,21 +981,21 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     });
     expect(store.loadStatus()).toBe('loaded');
 
-    profileResult.resolve(Either.right([authorProfile]));
+    profileResult.resolve(Result.succeed([authorProfile]));
     await selection;
   });
 
   it('starts after initial loading and prepends a created message with its author profile', async () => {
     const observer = makeRealtimeObserver();
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
     );
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValue(Either.right([secondAuthorProfile]));
+      .mockResolvedValue(Result.succeed([secondAuthorProfile]));
     const { store } = configureStore(
       {
         listChannelMessages,
@@ -1052,7 +1054,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
       editedAt: new Date('2026-07-31T09:00:00.000Z'),
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [originalMessage],
         nextCursor: null,
       })
@@ -1078,13 +1080,13 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     const listChannelMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [],
           nextCursor: null,
         })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           messages: [],
           nextCursor: null,
         })
@@ -1130,7 +1132,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [message],
         nextCursor: null,
       })
@@ -1166,7 +1168,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
   it('stops observation when the feature injection context is destroyed', async () => {
     const observer = makeRealtimeObserver();
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
@@ -1194,11 +1196,11 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     };
     const listChannelMessages = vi
       .fn()
-      .mockResolvedValue(Either.right({ messages: [], nextCursor: null }));
+      .mockResolvedValue(Result.succeed({ messages: [], nextCursor: null }));
     const listMessageRevisions = vi
       .fn()
       .mockResolvedValue(
-        Either.right({ revisions: [revision], nextCursor: null })
+        Result.succeed({ revisions: [revision], nextCursor: null })
       );
     const { store } = configureStore({
       listChannelMessages,
@@ -1236,14 +1238,14 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     const nextCursor = { versionNumber: 2 as MessageRevisionNumber };
     const listChannelMessages = vi
       .fn()
-      .mockResolvedValue(Either.right({ messages: [], nextCursor: null }));
+      .mockResolvedValue(Result.succeed({ messages: [], nextCursor: null }));
     const listMessageRevisions = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.right({ revisions: [currentRevision], nextCursor })
+        Result.succeed({ revisions: [currentRevision], nextCursor })
       )
       .mockResolvedValueOnce(
-        Either.right({
+        Result.succeed({
           revisions: [currentRevision, originalRevision],
           nextCursor: null,
         })
@@ -1273,7 +1275,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     const secondMessageId = '00000000-0000-4000-8000-000000000053' as MessageId;
     const staleResult =
       makeDeferredPromise<
-        Either.Either<
+        Result.Result<
           { revisions: readonly MessageRevision[]; nextCursor: null },
           never
         >
@@ -1288,12 +1290,12 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     };
     const listChannelMessages = vi
       .fn()
-      .mockResolvedValue(Either.right({ messages: [], nextCursor: null }));
+      .mockResolvedValue(Result.succeed({ messages: [], nextCursor: null }));
     const listMessageRevisions = vi
       .fn()
       .mockReturnValueOnce(staleResult.promise)
       .mockResolvedValueOnce(
-        Either.right({ revisions: [secondRevision], nextCursor: null })
+        Result.succeed({ revisions: [secondRevision], nextCursor: null })
       );
     const { store } = configureStore({
       listChannelMessages,
@@ -1303,7 +1305,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     await store.selectChannel(channelId);
     const firstRequest = store.openRevisionHistory(firstMessageId);
     await store.openRevisionHistory(secondMessageId);
-    staleResult.resolve(Either.right({ revisions: [], nextCursor: null }));
+    staleResult.resolve(Result.succeed({ revisions: [], nextCursor: null }));
     await firstRequest;
 
     expect(store.revisionHistoryMessageId()).toBe(secondMessageId);
@@ -1321,14 +1323,14 @@ describe('ChannelMessagesStore realtime synchronization', () => {
       editedAt: null,
     };
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
     );
     const getChannelMessage = vi
       .fn()
-      .mockResolvedValue(Either.right(focusedMessage));
+      .mockResolvedValue(Result.succeed(focusedMessage));
     const { store } = configureStore({
       listChannelMessages,
       getChannelMessage,
@@ -1363,10 +1365,10 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     };
     const pendingFirst =
       makeDeferredPromise<
-        Either.Either<Message, MessageRepositoryUnavailableError>
+        Result.Result<Message, MessageRepositoryUnavailableError>
       >();
     const listChannelMessages = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         messages: [],
         nextCursor: null,
       })
@@ -1374,7 +1376,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     const getChannelMessage = vi
       .fn()
       .mockReturnValueOnce(pendingFirst.promise)
-      .mockResolvedValueOnce(Either.right(secondMessage));
+      .mockResolvedValueOnce(Result.succeed(secondMessage));
     const { store } = configureStore({
       listChannelMessages,
       getChannelMessage,
@@ -1383,7 +1385,7 @@ describe('ChannelMessagesStore realtime synchronization', () => {
     await store.selectChannel(channelId);
     const firstRequest = store.selectFocusedMessage(channelId, firstMessage.id);
     await store.selectFocusedMessage(channelId, secondMessage.id);
-    pendingFirst.resolve(Either.right(firstMessage));
+    pendingFirst.resolve(Result.succeed(firstMessage));
     await firstRequest;
 
     expect(store.focusedMessageId()).toBe(secondMessage.id);

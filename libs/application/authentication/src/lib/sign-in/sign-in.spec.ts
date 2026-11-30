@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { InvalidCredentialsError } from '../authentication-error';
 import type { AuthenticationService } from '../authentication-service';
@@ -73,14 +73,14 @@ describe('signIn', () => {
       signIn({
         email: 'owner@omoikane.local',
         password: 'wrong-password',
-      }).pipe(Effect.provide(layer), Effect.either)
+      }).pipe(Effect.provide(layer), Effect.result)
     );
 
-    Either.match(result, {
-      onLeft: (error) => {
+    Result.match(result, {
+      onFailure: (error) => {
         expect(error).toBe(failure);
       },
-      onRight: () => {
+      onSuccess: () => {
         throw new Error('Expected sign-in to fail.');
       },
     });
@@ -101,13 +101,13 @@ describe('signIn', () => {
       });
 
       const result = await Effect.runPromise(
-        signIn({ email, password }).pipe(Effect.provide(layer), Effect.either)
+        signIn({ email, password }).pipe(Effect.provide(layer), Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
 
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidSignInInputError',
           field,
         });
@@ -149,13 +149,13 @@ describe('signIn', () => {
       });
 
       const result = await Effect.runPromise(
-        signInExternalInput(input).pipe(Effect.provide(layer), Effect.either)
+        signInExternalInput(input).pipe(Effect.provide(layer), Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
 
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidSignInInputError',
           field,
         });

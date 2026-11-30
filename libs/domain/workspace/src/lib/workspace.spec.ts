@@ -1,8 +1,8 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ArchivedWorkspaceSchema, WorkspaceSchema } from './workspace';
 
-const decodeWorkspace = Schema.decodeUnknownEither(WorkspaceSchema);
+const decodeWorkspace = Schema.decodeUnknownResult(WorkspaceSchema);
 
 describe('WorkspaceSchema', () => {
   it('decodes an active navigation projection', () => {
@@ -13,7 +13,7 @@ describe('WorkspaceSchema', () => {
       description: null,
     });
 
-    expect(Either.isRight(result)).toBe(true);
+    expect(Result.isSuccess(result)).toBe(true);
   });
 
   it.each([
@@ -29,7 +29,7 @@ describe('WorkspaceSchema', () => {
       [field]: value,
     });
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
   });
 });
 

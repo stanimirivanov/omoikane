@@ -39,12 +39,12 @@ describe('createMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(createMessage(client, createMessageCommand))
+      Effect.result(createMessage(client, createMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageAccessDeniedError',
         operation: 'create',
       },
@@ -63,12 +63,12 @@ describe('createMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(createMessage(client, createMessageCommand))
+      Effect.result(createMessage(client, createMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageCreationNotAllowedError',
         channelId: createMessageCommand.channelId,
       },
@@ -84,12 +84,12 @@ describe('createMessage', () => {
       });
 
       const result = await Effect.runPromise(
-        Effect.either(createMessage(client, createMessageCommand))
+        Effect.result(createMessage(client, createMessageCommand))
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: {
+        _tag: 'Failure',
+        failure: {
           _tag: 'InvalidMessageDataError',
         },
       });
@@ -100,12 +100,12 @@ describe('createMessage', () => {
     const client = makeThrowingRpcClientStub(new TypeError('Failed to fetch'));
 
     const result = await Effect.runPromise(
-      Effect.either(createMessage(client, createMessageCommand))
+      Effect.result(createMessage(client, createMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageRepositoryUnavailableError',
         operation: 'create',
       },

@@ -63,7 +63,7 @@ export const extractDecisions = (
   DecisionExtractor
 > =>
   Effect.gen(function* () {
-    const validated = yield* Schema.decodeUnknown(
+    const validated = yield* Schema.decodeUnknownEffect(
       DecisionExtractionInputSchema
     )(input, { onExcessProperty: 'error' }).pipe(
       Effect.mapError(

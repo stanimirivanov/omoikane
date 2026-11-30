@@ -1,4 +1,4 @@
-import { Context, Data, Effect, JSONSchema, Schema } from 'effect';
+import { Context, Data, Effect, JsonSchema, Schema } from 'effect';
 import {
   AnalysisRunIdSchema,
   DecisionCandidateSchema,
@@ -12,34 +12,44 @@ export const DecisionExtractionInputSchema = Schema.Struct({
     Schema.Struct({
       ...AnalysisJobSourceSchema.fields,
       content: Schema.String.pipe(
-        Schema.maxLength(10000),
-        Schema.filter((value) => value.trim().length > 0)
+        Schema.check(Schema.isMaxLength(10000)),
+        Schema.check(Schema.makeFilter((value) => value.trim().length > 0))
       ),
     })
   ).pipe(
-    Schema.maxItems(100),
-    Schema.filter(
-      (sources) =>
-        new Set(sources.map((source) => source.messageId)).size ===
-          sources.length &&
-        new Set(sources.map((source) => source.messageRevisionId)).size ===
-          sources.length &&
-        sources.reduce((total, source) => total + source.content.length, 0) <=
-          100000
+    Schema.check(Schema.isMaxLength(100)),
+    Schema.check(
+      Schema.makeFilter(
+        (sources) =>
+          new Set(sources.map((source) => source.messageId)).size ===
+            sources.length &&
+          new Set(sources.map((source) => source.messageRevisionId)).size ===
+            sources.length &&
+          sources.reduce((total, source) => total + source.content.length, 0) <=
+            100000
+      )
     )
   ),
   sourceTruncated: Schema.Boolean,
 }).pipe(
-  Schema.filter(
-    (input) => !input.sourceTruncated || input.sources.length === 100
+  Schema.check(
+    Schema.makeFilter(
+      (input) => !input.sourceTruncated || input.sources.length === 100
+    )
   )
 );
 
 /** No database IDs or mutable review state may be supplied by an extractor. */
 export const DecisionExtractionOutputSchema = Schema.Struct({
   schemaVersion: Schema.Literal('decision-forensics.result.v1'),
-  candidates: Schema.Array(DecisionCandidateSchema).pipe(Schema.maxItems(20)),
+  candidates: Schema.Array(DecisionCandidateSchema).pipe(
+    Schema.check(Schema.isMaxLength(20))
+  ),
 });
+
+const outputDocument = JsonSchema.toDocumentDraft07(
+  Schema.toJsonSchemaDocument(DecisionExtractionOutputSchema)
+);
 
 /**
  * Provider-neutral JSON Schema generated from the authoritative output
@@ -47,13 +57,14 @@ export const DecisionExtractionOutputSchema = Schema.Struct({
  * validation remains authoritative because JSON Schema cannot express every
  * cross-field and evidence invariant enforced below.
  */
-export const DECISION_EXTRACTION_OUTPUT_JSON_SCHEMA = JSONSchema.make(
-  DecisionExtractionOutputSchema,
-  { target: 'jsonSchema7' }
-);
+export const DECISION_EXTRACTION_OUTPUT_JSON_SCHEMA = {
+  $schema: JsonSchema.META_SCHEMA_URI_DRAFT_07,
+  ...outputDocument.schema,
+  definitions: outputDocument.definitions,
+};
 
 const metadataLabel = Schema.String.pipe(
-  Schema.pattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u)
+  Schema.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u))
 );
 /** Provider usage is nullable when unreported, never guessed to be zero. */
 export const DecisionExtractionResponseSchema = Schema.Struct({
@@ -62,10 +73,16 @@ export const DecisionExtractionResponseSchema = Schema.Struct({
   model: metadataLabel,
   usage: Schema.Struct({
     inputUnits: Schema.NullOr(
-      Schema.Number.pipe(Schema.int(), Schema.between(0, 1000000000))
+      Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isBetween({ minimum: 0, maximum: 1000000000 }))
+      )
     ),
     outputUnits: Schema.NullOr(
-      Schema.Number.pipe(Schema.int(), Schema.between(0, 1000000000))
+      Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isBetween({ minimum: 0, maximum: 1000000000 }))
+      )
     ),
   }),
 });
@@ -123,7 +140,7 @@ export interface DecisionExtractor {
   ) => Effect.Effect<DecisionExtractionResponse, DecisionExtractionError>;
 }
 /** Typed service key; an outer runtime supplies the chosen adapter using a Layer. */
-export const DecisionExtractorTag = Context.GenericTag<DecisionExtractor>(
+export const DecisionExtractorTag = Context.Service<DecisionExtractor>(
   '@omoikane/application/analysis/DecisionExtractor'
 );
 
@@ -135,7 +152,7 @@ export const validateDecisionExtractionResponse = (
   DecisionExtractionResponse,
   InvalidDecisionExtractionOutputError
 > =>
-  Schema.decodeUnknown(DecisionExtractionResponseSchema)(response, {
+  Schema.decodeUnknownEffect(DecisionExtractionResponseSchema)(response, {
     onExcessProperty: 'error',
   }).pipe(
     Effect.mapError(

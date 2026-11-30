@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStoreFeature,
@@ -63,8 +63,8 @@ export const withChannelMessageMutations = () =>
               return false;
             }
 
-            return Either.match(result, {
-              onLeft: (error) => {
+            return Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   sendMessageStatus: 'failed',
                   sendError: toChannelMessagesError(error),
@@ -72,7 +72,7 @@ export const withChannelMessageMutations = () =>
 
                 return false;
               },
-              onRight: (message) => {
+              onSuccess: (message) => {
                 patchState(store, {
                   messages: prependUniqueMessage(store.messages(), message),
                   sendMessageStatus: 'idle',
@@ -109,8 +109,8 @@ export const withChannelMessageMutations = () =>
               return false;
             }
 
-            return Either.match(result, {
-              onLeft: (error) => {
+            return Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   editMessageStatus: 'failed',
                   editError: toChannelMessagesError(error),
@@ -118,7 +118,7 @@ export const withChannelMessageMutations = () =>
 
                 return false;
               },
-              onRight: (message) => {
+              onSuccess: (message) => {
                 patchState(store, {
                   messages: replaceMessage(store.messages(), message),
                   editMessageStatus: 'idle',
@@ -163,8 +163,8 @@ export const withChannelMessageMutations = () =>
               return false;
             }
 
-            return Either.match(result, {
-              onLeft: (error) => {
+            return Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   deleteMessageStatus: 'failed',
                   deleteError: toChannelMessagesError(error),
@@ -172,7 +172,7 @@ export const withChannelMessageMutations = () =>
 
                 return false;
               },
-              onRight: (message) => {
+              onSuccess: (message) => {
                 patchState(store, {
                   messages: replaceMessage(store.messages(), message),
                   deleteMessageStatus: 'idle',

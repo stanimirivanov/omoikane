@@ -136,7 +136,7 @@ Application and domain modules build Effects but never call `runPromise` or
 managed runtime.
 
 - Keep Effect requirements visible in boundary helper signatures.
-- Translate an Effect's typed failure into `Either` or another explicit Angular
+- Translate an Effect's typed failure into `Result` or another explicit Angular
   result before it reaches a Signal Store.
 - Centralize identical execution concerns such as safe diagnostic logging.
 - Keep stream Fiber ownership and interruption at the Angular lifecycle

@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStore,
@@ -102,7 +102,7 @@ export const WorkspaceMemberDirectoryStore = signalStore(
         execute: (
           workspaceId: WorkspaceId
         ) => Promise<
-          Either.Either<
+          Result.Result<
             void,
             RemoveWorkspaceMemberError | SuspendWorkspaceMemberError
           >
@@ -133,11 +133,11 @@ export const WorkspaceMemberDirectoryStore = signalStore(
           return false;
         }
 
-        if (Either.isLeft(result)) {
+        if (Result.isFailure(result)) {
           patchState(store, {
             mutationStatus: 'failed',
             mutatingProfileId: null,
-            mutationError: presentMemberMutationError(result.left, kind),
+            mutationError: presentMemberMutationError(result.failure, kind),
           });
           return false;
         }
@@ -214,7 +214,7 @@ export const WorkspaceMemberDirectoryStore = signalStore(
                 return;
               }
 
-              if (Either.isLeft(membershipResult)) {
+              if (Result.isFailure(membershipResult)) {
                 patchState(store, {
                   members: [],
                   profiles: [],
@@ -228,15 +228,15 @@ export const WorkspaceMemberDirectoryStore = signalStore(
                 return;
               }
 
-              members = mergeMembers(members, membershipResult.right.members);
-              nextCursor = membershipResult.right.nextCursor;
+              members = mergeMembers(members, membershipResult.success.members);
+              nextCursor = membershipResult.success.nextCursor;
 
               const currentRoleKnown =
                 currentProfileId === null ||
                 members.some(
                   (member) => member.profileId === currentProfileId
                 ) ||
-                membershipResult.right.members.some(
+                membershipResult.success.members.some(
                   (member) => member.role === 'member'
                 ) ||
                 nextCursor === null;
@@ -256,8 +256,8 @@ export const WorkspaceMemberDirectoryStore = signalStore(
 
             patchState(store, {
               members,
-              profiles: Either.isRight(profileResult)
-                ? profileResult.right
+              profiles: Result.isSuccess(profileResult)
+                ? profileResult.success
                 : [],
               nextCursor,
               loadStatus: 'loaded',
@@ -308,7 +308,7 @@ export const WorkspaceMemberDirectoryStore = signalStore(
               return;
             }
 
-            if (Either.isLeft(membershipResult)) {
+            if (Result.isFailure(membershipResult)) {
               patchState(store, {
                 paginationStatus: 'failed',
                 paginationError: {
@@ -319,7 +319,7 @@ export const WorkspaceMemberDirectoryStore = signalStore(
               return;
             }
 
-            const page = membershipResult.right;
+            const page = membershipResult.success;
             const profileResult = await profileApplication.listCurrentProfiles(
               page.members.map((member) => member.profileId)
             );
@@ -333,8 +333,8 @@ export const WorkspaceMemberDirectoryStore = signalStore(
 
             patchState(store, {
               members: mergeMembers(store.members(), page.members),
-              profiles: Either.isRight(profileResult)
-                ? mergeProfiles(store.profiles(), profileResult.right)
+              profiles: Result.isSuccess(profileResult)
+                ? mergeProfiles(store.profiles(), profileResult.success)
                 : store.profiles(),
               nextCursor: page.nextCursor,
               paginationStatus: 'idle',
@@ -391,12 +391,12 @@ export const WorkspaceMemberDirectoryStore = signalStore(
             return false;
           }
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             patchState(store, {
               mutationStatus: 'failed',
               mutatingProfileId: null,
               mutationError: presentMemberMutationError(
-                result.left,
+                result.failure,
                 'role-change'
               ),
             });
@@ -407,7 +407,7 @@ export const WorkspaceMemberDirectoryStore = signalStore(
             members: store
               .members()
               .map((member) =>
-                member.profileId === profileId ? result.right : member
+                member.profileId === profileId ? result.success : member
               ),
             mutationStatus: 'idle',
             mutationKind: null,

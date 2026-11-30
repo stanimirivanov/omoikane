@@ -57,6 +57,9 @@ jobs:
       - name: Verify database
         run: pnpm db:verify
 
+      - name: Verify server integration
+        run: pnpm server:integration:verify
+
       - name: Install Chromium and system dependencies
         run: pnpm exec playwright install --with-deps chromium
 

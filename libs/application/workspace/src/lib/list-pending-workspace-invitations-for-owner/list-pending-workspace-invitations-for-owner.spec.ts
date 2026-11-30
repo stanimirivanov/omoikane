@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceInvitationManagementNotAllowedError } from '../repository';
 import {
@@ -39,13 +39,13 @@ describe('listPendingWorkspaceInvitationsForOwner', () => {
     const result = await Effect.runPromise(
       listPendingWorkspaceInvitationsForOwner({ workspaceId: '' }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationOwnerListInputError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationOwnerListInputError' },
     });
     expect(listPendingInvitationsForWorkspace).not.toHaveBeenCalled();
   });
@@ -63,8 +63,8 @@ describe('listPendingWorkspaceInvitationsForOwner', () => {
       Effect.runPromise(
         listPendingWorkspaceInvitationsForOwner({
           workspaceId: workspace.id,
-        }).pipe(Effect.provide(repositoryLayer), Effect.either)
+        }).pipe(Effect.provide(repositoryLayer), Effect.result)
       )
-    ).resolves.toEqual(Either.left(failure));
+    ).resolves.toEqual(Result.fail(failure));
   });
 });

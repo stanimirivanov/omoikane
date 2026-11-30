@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { currentProfileRow } from '../testing';
 import { mapCurrentProfile } from './map-current-profile';
@@ -23,12 +23,12 @@ describe('mapCurrentProfile', () => {
       mapCurrentProfile({
         ...currentProfileRow,
         display_name: null,
-      }).pipe(Effect.either)
+      }).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidProfileDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidProfileDataError');
     }
   });
 
@@ -48,12 +48,12 @@ describe('mapCurrentProfile', () => {
       mapCurrentProfile({
         ...currentProfileRow,
         avatar_url: 'http://example.com/avatar.png',
-      }).pipe(Effect.either)
+      }).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidProfileDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidProfileDataError' },
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import {
   type MessageChangeNotification,
   InvalidMessageDataError,
@@ -7,7 +7,7 @@ import { ChannelIdSchema, type ChannelId } from '@omoikane/domain/channel';
 import { MessageIdSchema } from '@omoikane/domain/message';
 
 const MessageHeadChangePayloadSchema = Schema.Struct({
-  eventType: Schema.Literal('INSERT', 'UPDATE'),
+  eventType: Schema.Literals(['INSERT', 'UPDATE']),
   new: Schema.Struct({
     message_id: MessageIdSchema,
     channel_id: ChannelIdSchema,
@@ -24,21 +24,21 @@ const MessageHeadChangePayloadSchema = Schema.Struct({
 export const mapMessageHeadChange = (
   payload: unknown,
   expectedChannelId: ChannelId
-): Either.Either<MessageChangeNotification, InvalidMessageDataError> =>
-  Schema.decodeUnknownEither(MessageHeadChangePayloadSchema)(payload).pipe(
-    Either.mapLeft(
+): Result.Result<MessageChangeNotification, InvalidMessageDataError> =>
+  Schema.decodeUnknownResult(MessageHeadChangePayloadSchema)(payload).pipe(
+    Result.mapError(
       (cause) =>
         new InvalidMessageDataError({
           cause,
         })
     ),
-    Either.flatMap((change) =>
+    Result.flatMap((change) =>
       change.new.channel_id === expectedChannelId
-        ? Either.right({
+        ? Result.succeed({
             kind: change.eventType === 'INSERT' ? 'created' : 'updated',
             messageId: change.new.message_id,
           })
-        : Either.left(
+        : Result.fail(
             new InvalidMessageDataError({
               cause: new Error(
                 'Realtime message event belongs to a different channel.'

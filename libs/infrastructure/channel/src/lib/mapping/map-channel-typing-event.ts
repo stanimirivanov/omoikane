@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import {
   ChannelTypingUnavailableError,
   type ChannelTypingEvent,
@@ -18,16 +18,16 @@ const ChannelTypingBroadcastSchema = Schema.Struct({
 export const mapChannelTypingEvent = (
   payload: unknown,
   expectedChannelId: ChannelId
-): Either.Either<ChannelTypingEvent, ChannelTypingUnavailableError> =>
-  Schema.decodeUnknownEither(ChannelTypingBroadcastSchema)(payload).pipe(
-    Either.mapLeft((cause) => new ChannelTypingUnavailableError({ cause })),
-    Either.flatMap((event) =>
+): Result.Result<ChannelTypingEvent, ChannelTypingUnavailableError> =>
+  Schema.decodeUnknownResult(ChannelTypingBroadcastSchema)(payload).pipe(
+    Result.mapError((cause) => new ChannelTypingUnavailableError({ cause })),
+    Result.flatMap((event) =>
       event.payload.channelId === expectedChannelId
-        ? Either.right({
+        ? Result.succeed({
             profileId: event.payload.profileId,
             isTyping: event.payload.isTyping,
           })
-        : Either.left(
+        : Result.fail(
             new ChannelTypingUnavailableError({
               cause: new Error('Typing event belongs to another channel.'),
             })

@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -70,15 +70,15 @@ const makeObserveWorkspaceUnreadCounts = (cleanup = vi.fn()) =>
   );
 
 const configureStore = (
-  listWorkspaceChannels = vi.fn().mockResolvedValue(Either.right([channel])),
-  createChannel = vi.fn().mockResolvedValue(Either.right(createdChannel)),
-  updateChannel = vi.fn().mockResolvedValue(Either.right(updatedDetails)),
-  archiveChannel = vi.fn().mockResolvedValue(Either.right(undefined)),
+  listWorkspaceChannels = vi.fn().mockResolvedValue(Result.succeed([channel])),
+  createChannel = vi.fn().mockResolvedValue(Result.succeed(createdChannel)),
+  updateChannel = vi.fn().mockResolvedValue(Result.succeed(updatedDetails)),
+  archiveChannel = vi.fn().mockResolvedValue(Result.succeed(undefined)),
   observeWorkspaceChannels = makeObserveWorkspaceChannels(),
   listWorkspaceChannelUnreadCounts = vi
     .fn()
-    .mockResolvedValue(Either.right([])),
-  markChannelRead = vi.fn().mockResolvedValue(Either.right(undefined)),
+    .mockResolvedValue(Result.succeed([])),
+  markChannelRead = vi.fn().mockResolvedValue(Result.succeed(undefined)),
   observeWorkspaceChannelUnreadCounts = makeObserveWorkspaceUnreadCounts()
 ) => {
   TestBed.configureTestingModule({
@@ -146,9 +146,11 @@ describe('ChannelNavigationStore', () => {
     const listWorkspaceChannelUnreadCounts = vi
       .fn()
       .mockResolvedValue(
-        Either.right([{ channelId, unreadCount: 3 }] as const)
+        Result.succeed([{ channelId, unreadCount: 3 }] as const)
       );
-    const markChannelRead = vi.fn().mockResolvedValue(Either.right(undefined));
+    const markChannelRead = vi
+      .fn()
+      .mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore(
       undefined,
       undefined,
@@ -178,7 +180,7 @@ describe('ChannelNavigationStore', () => {
       undefined,
       undefined,
       undefined,
-      vi.fn().mockResolvedValue(Either.left(new Error('unavailable')))
+      vi.fn().mockResolvedValue(Result.fail(new Error('unavailable')))
     );
 
     await store.load(workspaceId);
@@ -192,8 +194,8 @@ describe('ChannelNavigationStore', () => {
   it('retries a failed exact read-position command', async () => {
     const markChannelRead = vi
       .fn()
-      .mockResolvedValueOnce(Either.left(new Error('unavailable')))
-      .mockResolvedValueOnce(Either.right(undefined));
+      .mockResolvedValueOnce(Result.fail(new Error('unavailable')))
+      .mockResolvedValueOnce(Result.succeed(undefined));
     const { store } = configureStore(
       undefined,
       undefined,
@@ -203,7 +205,7 @@ describe('ChannelNavigationStore', () => {
       vi
         .fn()
         .mockResolvedValue(
-          Either.right([{ channelId, unreadCount: 2 }] as const)
+          Result.succeed([{ channelId, unreadCount: 2 }] as const)
         ),
       markChannelRead
     );
@@ -280,8 +282,8 @@ describe('ChannelNavigationStore', () => {
       .mockReturnValueOnce(cleanups[1]);
     const listWorkspaceChannels = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([channel]))
-      .mockResolvedValueOnce(Either.right([]));
+      .mockResolvedValueOnce(Result.succeed([channel]))
+      .mockResolvedValueOnce(Result.succeed([]));
     const { store } = configureStore(
       listWorkspaceChannels,
       undefined,
@@ -361,8 +363,8 @@ describe('ChannelNavigationStore', () => {
       .mockReturnValueOnce(cleanups[1]);
     const listWorkspaceChannels = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([channel]))
-      .mockResolvedValueOnce(Either.right([]));
+      .mockResolvedValueOnce(Result.succeed([channel]))
+      .mockResolvedValueOnce(Result.succeed([]));
     const { store } = configureStore(
       listWorkspaceChannels,
       undefined,
@@ -396,7 +398,7 @@ describe('ChannelNavigationStore', () => {
       vi
         .fn()
         .mockResolvedValue(
-          Either.right([{ channelId, unreadCount: 3 }] as const)
+          Result.succeed([{ channelId, unreadCount: 3 }] as const)
         ),
       undefined,
       observeWorkspaceChannelUnreadCounts
@@ -424,8 +426,8 @@ describe('ChannelNavigationStore', () => {
     });
     const listWorkspaceChannels = vi
       .fn()
-      .mockResolvedValueOnce(Either.left(failure))
-      .mockResolvedValueOnce(Either.right([channel]));
+      .mockResolvedValueOnce(Result.fail(failure))
+      .mockResolvedValueOnce(Result.succeed([channel]));
     const { store } = configureStore(listWorkspaceChannels);
 
     await store.load(workspaceId);
@@ -443,9 +445,9 @@ describe('ChannelNavigationStore', () => {
 
   it('ignores a stale result after the selected workspace changes', async () => {
     let resolveFirst:
-      | ((result: Either.Either<readonly Channel[], never>) => void)
+      | ((result: Result.Result<readonly Channel[], never>) => void)
       | undefined;
-    const firstResult = new Promise<Either.Either<readonly Channel[], never>>(
+    const firstResult = new Promise<Result.Result<readonly Channel[], never>>(
       (resolve) => {
         resolveFirst = resolve;
       }
@@ -453,12 +455,12 @@ describe('ChannelNavigationStore', () => {
     const listWorkspaceChannels = vi
       .fn()
       .mockReturnValueOnce(firstResult)
-      .mockResolvedValueOnce(Either.right([]));
+      .mockResolvedValueOnce(Result.succeed([]));
     const { store } = configureStore(listWorkspaceChannels);
 
     const oldLoad = store.load(workspaceId);
     await store.load(nextWorkspaceId);
-    resolveFirst?.(Either.right([channel]));
+    resolveFirst?.(Result.succeed([channel]));
     await oldLoad;
 
     expect(store.workspaceId()).toBe(nextWorkspaceId);
@@ -495,7 +497,7 @@ describe('ChannelNavigationStore', () => {
       workspaceId,
       slug: 'design',
     });
-    const createChannel = vi.fn().mockResolvedValue(Either.left(failure));
+    const createChannel = vi.fn().mockResolvedValue(Result.fail(failure));
     const { store } = configureStore(undefined, createChannel);
     await store.load(workspaceId);
 
@@ -519,9 +521,9 @@ describe('ChannelNavigationStore', () => {
 
   it('ignores a channel created after the selected workspace changes', async () => {
     let resolveCreation:
-      | ((result: Either.Either<Channel, never>) => void)
+      | ((result: Result.Result<Channel, never>) => void)
       | undefined;
-    const creationResult = new Promise<Either.Either<Channel, never>>(
+    const creationResult = new Promise<Result.Result<Channel, never>>(
       (resolve) => {
         resolveCreation = resolve;
       }
@@ -529,14 +531,14 @@ describe('ChannelNavigationStore', () => {
     const createChannel = vi.fn().mockReturnValue(creationResult);
     const listWorkspaceChannels = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([channel]))
-      .mockResolvedValueOnce(Either.right([]));
+      .mockResolvedValueOnce(Result.succeed([channel]))
+      .mockResolvedValueOnce(Result.succeed([]));
     const { store } = configureStore(listWorkspaceChannels, createChannel);
     await store.load(workspaceId);
 
     const creation = store.createChannel({ name: 'Design', slug: 'design' });
     await store.load(nextWorkspaceId);
-    resolveCreation?.(Either.right(createdChannel));
+    resolveCreation?.(Result.succeed(createdChannel));
 
     expect(await creation).toBeNull();
     expect(store.workspaceId()).toBe(nextWorkspaceId);
@@ -546,7 +548,7 @@ describe('ChannelNavigationStore', () => {
 
   it('updates and reorders the selected channel from normalized details', async () => {
     const { store, updateChannel } = configureStore(
-      vi.fn().mockResolvedValue(Either.right([channel, createdChannel]))
+      vi.fn().mockResolvedValue(Result.succeed([channel, createdChannel]))
     );
     await store.load(workspaceId);
     store.select(channelId);
@@ -570,10 +572,10 @@ describe('ChannelNavigationStore', () => {
 
   it('keeps update failure separate from the selected channel', async () => {
     const failure = new ChannelUpdateNotAllowedError({ channelId });
-    const updateResult: Either.Either<
+    const updateResult: Result.Result<
       UpdatedChannelDetails,
       UpdateChannelError
-    > = Either.left(failure);
+    > = Result.fail(failure);
     const updateChannel = vi.fn().mockResolvedValue(updateResult);
     const { store } = configureStore(undefined, undefined, updateChannel);
     await store.load(workspaceId);
@@ -597,16 +599,16 @@ describe('ChannelNavigationStore', () => {
 
   it('ignores an update after navigation moves away and back', async () => {
     let resolveUpdate:
-      | ((result: Either.Either<UpdatedChannelDetails, never>) => void)
+      | ((result: Result.Result<UpdatedChannelDetails, never>) => void)
       | undefined;
     const updateResult = new Promise<
-      Either.Either<UpdatedChannelDetails, never>
+      Result.Result<UpdatedChannelDetails, never>
     >((resolve) => {
       resolveUpdate = resolve;
     });
     const updateChannel = vi.fn().mockReturnValue(updateResult);
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right([channel, createdChannel])),
+      vi.fn().mockResolvedValue(Result.succeed([channel, createdChannel])),
       undefined,
       updateChannel
     );
@@ -616,7 +618,7 @@ describe('ChannelNavigationStore', () => {
     const update = store.updateSelectedChannel({ name: 'Product Design' });
     store.select(createdChannelId);
     store.select(channelId);
-    resolveUpdate?.(Either.right(updatedDetails));
+    resolveUpdate?.(Result.succeed(updatedDetails));
 
     await expect(update).resolves.toBeNull();
     expect(store.channels()).toEqual([channel, createdChannel]);
@@ -627,7 +629,7 @@ describe('ChannelNavigationStore', () => {
 
   it('removes an archived channel and clears its selection', async () => {
     const { store, archiveChannel } = configureStore(
-      vi.fn().mockResolvedValue(Either.right([channel, createdChannel]))
+      vi.fn().mockResolvedValue(Result.succeed([channel, createdChannel]))
     );
     await store.load(workspaceId);
     store.select(channelId);
@@ -646,8 +648,8 @@ describe('ChannelNavigationStore', () => {
 
   it('retains navigation and presents a forbidden archive', async () => {
     const failure = new ChannelArchiveNotAllowedError({ channelId });
-    const archiveResult: Either.Either<void, ArchiveChannelError> =
-      Either.left(failure);
+    const archiveResult: Result.Result<void, ArchiveChannelError> =
+      Result.fail(failure);
     const archiveChannel = vi.fn().mockResolvedValue(archiveResult);
     const { store } = configureStore(
       undefined,
@@ -674,16 +676,16 @@ describe('ChannelNavigationStore', () => {
 
   it('reconciles archive success without disturbing a newer selection', async () => {
     let resolveArchive:
-      | ((result: Either.Either<void, ArchiveChannelError>) => void)
+      | ((result: Result.Result<void, ArchiveChannelError>) => void)
       | undefined;
-    const archiveResult = new Promise<Either.Either<void, ArchiveChannelError>>(
+    const archiveResult = new Promise<Result.Result<void, ArchiveChannelError>>(
       (resolve) => {
         resolveArchive = resolve;
       }
     );
     const archiveChannel = vi.fn().mockReturnValue(archiveResult);
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right([channel, createdChannel])),
+      vi.fn().mockResolvedValue(Result.succeed([channel, createdChannel])),
       undefined,
       undefined,
       archiveChannel
@@ -693,7 +695,7 @@ describe('ChannelNavigationStore', () => {
 
     const archive = store.archiveSelectedChannel();
     store.select(createdChannelId);
-    resolveArchive?.(Either.right(undefined));
+    resolveArchive?.(Result.succeed(undefined));
 
     await expect(archive).resolves.toBe(channelId);
     expect(store.channels()).toEqual([createdChannel]);
@@ -704,16 +706,16 @@ describe('ChannelNavigationStore', () => {
   it('discards an archive failure after selection changes', async () => {
     const failure = new ChannelArchiveNotAllowedError({ channelId });
     let resolveArchive:
-      | ((result: Either.Either<void, ArchiveChannelError>) => void)
+      | ((result: Result.Result<void, ArchiveChannelError>) => void)
       | undefined;
-    const archiveResult = new Promise<Either.Either<void, ArchiveChannelError>>(
+    const archiveResult = new Promise<Result.Result<void, ArchiveChannelError>>(
       (resolve) => {
         resolveArchive = resolve;
       }
     );
     const archiveChannel = vi.fn().mockReturnValue(archiveResult);
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right([channel, createdChannel])),
+      vi.fn().mockResolvedValue(Result.succeed([channel, createdChannel])),
       undefined,
       undefined,
       archiveChannel
@@ -723,7 +725,7 @@ describe('ChannelNavigationStore', () => {
 
     const archive = store.archiveSelectedChannel();
     store.select(createdChannelId);
-    resolveArchive?.(Either.left(failure));
+    resolveArchive?.(Result.fail(failure));
 
     await expect(archive).resolves.toBeNull();
     expect(store.channels()).toEqual([channel, createdChannel]);
@@ -734,25 +736,25 @@ describe('ChannelNavigationStore', () => {
 
   it('prevents an older reload from restoring an archived channel', async () => {
     let resolveArchive:
-      | ((result: Either.Either<void, ArchiveChannelError>) => void)
+      | ((result: Result.Result<void, ArchiveChannelError>) => void)
       | undefined;
     let resolveReload:
-      | ((result: Either.Either<readonly Channel[], never>) => void)
+      | ((result: Result.Result<readonly Channel[], never>) => void)
       | undefined;
-    const archiveResult = new Promise<Either.Either<void, ArchiveChannelError>>(
+    const archiveResult = new Promise<Result.Result<void, ArchiveChannelError>>(
       (resolve) => {
         resolveArchive = resolve;
       }
     );
-    const reloadResult = new Promise<Either.Either<readonly Channel[], never>>(
+    const reloadResult = new Promise<Result.Result<readonly Channel[], never>>(
       (resolve) => {
         resolveReload = resolve;
       }
     );
     const listWorkspaceChannels = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([channel, createdChannel]))
-      .mockResolvedValueOnce(Either.right([]))
+      .mockResolvedValueOnce(Result.succeed([channel, createdChannel]))
+      .mockResolvedValueOnce(Result.succeed([]))
       .mockReturnValueOnce(reloadResult);
     const archiveChannel = vi.fn().mockReturnValue(archiveResult);
     const { store } = configureStore(
@@ -767,9 +769,9 @@ describe('ChannelNavigationStore', () => {
     const archive = store.archiveSelectedChannel();
     await store.load(nextWorkspaceId);
     const reload = store.load(workspaceId);
-    resolveArchive?.(Either.right(undefined));
+    resolveArchive?.(Result.succeed(undefined));
     await archive;
-    resolveReload?.(Either.right([channel, createdChannel]));
+    resolveReload?.(Result.succeed([channel, createdChannel]));
     await reload;
 
     expect(store.workspaceId()).toBe(workspaceId);

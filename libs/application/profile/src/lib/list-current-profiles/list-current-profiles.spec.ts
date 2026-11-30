@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ProfileRepositoryUnavailableError } from '../repository';
 import {
@@ -51,13 +51,13 @@ describe('listCurrentProfiles', () => {
     const result = await Effect.runPromise(
       listCurrentProfiles(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidCurrentProfilesInputError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidCurrentProfilesInputError');
     }
     expect(listCurrentByIds).not.toHaveBeenCalled();
   });
@@ -73,10 +73,10 @@ describe('listCurrentProfiles', () => {
     const result = await Effect.runPromise(
       listCurrentProfiles({ profileIds: [profileId] }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(repositoryError));
+    expect(result).toEqual(Result.fail(repositoryError));
   });
 });

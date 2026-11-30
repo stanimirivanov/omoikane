@@ -1,4 +1,4 @@
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { computed, DestroyRef, inject } from '@angular/core';
 import {
   patchState,
@@ -264,8 +264,8 @@ export const AuthenticationStore = signalStore(
               return;
             }
 
-            Either.match(result, {
-              onLeft: (error) => {
+            Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   status: 'anonymous',
                   session: null,
@@ -273,7 +273,7 @@ export const AuthenticationStore = signalStore(
                 });
               },
 
-              onRight: (session) => {
+              onSuccess: (session) => {
                 applySession(session);
               },
             });
@@ -305,8 +305,8 @@ export const AuthenticationStore = signalStore(
             password,
           });
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (sessionRevision !== startedAtRevision) {
                 patchState(store, {
                   signInStatus: 'idle',
@@ -323,7 +323,7 @@ export const AuthenticationStore = signalStore(
               return false;
             },
 
-            onRight: (session) => {
+            onSuccess: (session) => {
               if (sessionRevision === startedAtRevision) {
                 applySession(session);
               }
@@ -362,8 +362,8 @@ export const AuthenticationStore = signalStore(
             password,
           });
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (sessionRevision !== startedAtRevision) {
                 patchState(store, {
                   signUpStatus: 'idle',
@@ -382,7 +382,7 @@ export const AuthenticationStore = signalStore(
               return false;
             },
 
-            onRight: (signUpResult) => {
+            onSuccess: (signUpResult) => {
               if (sessionRevision !== startedAtRevision) {
                 patchState(store, {
                   signUpStatus: 'idle',
@@ -438,8 +438,8 @@ export const AuthenticationStore = signalStore(
           const result =
             await authenticationApplication.resendConfirmationEmail(email);
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (!isCurrentRequest()) {
                 patchState(store, {
                   confirmationEmailResendStatus: 'idle',
@@ -453,7 +453,7 @@ export const AuthenticationStore = signalStore(
               });
               return false;
             },
-            onRight: () => {
+            onSuccess: () => {
               if (!isCurrentRequest()) {
                 patchState(store, {
                   confirmationEmailResendStatus: 'idle',
@@ -493,8 +493,8 @@ export const AuthenticationStore = signalStore(
           const result =
             await authenticationApplication.requestPasswordReset(email);
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (sessionRevision !== startedAtRevision) {
                 patchState(store, { passwordResetRequestStatus: 'idle' });
                 return false;
@@ -506,7 +506,7 @@ export const AuthenticationStore = signalStore(
               });
               return false;
             },
-            onRight: () => {
+            onSuccess: () => {
               if (
                 sessionRevision !== startedAtRevision ||
                 store.status() !== 'anonymous'
@@ -550,8 +550,8 @@ export const AuthenticationStore = signalStore(
             passwordConfirmation,
           });
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (store.session()?.userId !== recoverySession.userId) {
                 patchState(store, { passwordRecoveryStatus: 'idle' });
                 return false;
@@ -563,7 +563,7 @@ export const AuthenticationStore = signalStore(
               });
               return false;
             },
-            onRight: () => {
+            onSuccess: () => {
               if (store.session()?.userId !== recoverySession.userId) {
                 patchState(store, { passwordRecoveryStatus: 'idle' });
                 return false;
@@ -597,8 +597,8 @@ export const AuthenticationStore = signalStore(
 
           const result = await authenticationApplication.signOut();
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               if (sessionRevision !== startedAtRevision) {
                 patchState(store, {
                   signOutStatus: 'idle',
@@ -615,7 +615,7 @@ export const AuthenticationStore = signalStore(
               return false;
             },
 
-            onRight: () => {
+            onSuccess: () => {
               if (sessionRevision === startedAtRevision) {
                 applySession(null);
               }

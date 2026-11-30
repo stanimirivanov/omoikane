@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   ChannelRepositoryUnavailableError,
@@ -38,12 +38,12 @@ describe('restoreChannel', () => {
     );
 
     const result = await Effect.runPromise(
-      restoreChannel(input).pipe(Effect.provide(repositoryLayer), Effect.either)
+      restoreChannel(input).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidChannelRestoreInputError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidChannelRestoreInputError');
     }
     expect(restore).not.toHaveBeenCalled();
   });
@@ -59,10 +59,10 @@ describe('restoreChannel', () => {
     const result = await Effect.runPromise(
       restoreChannel({ channelId }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

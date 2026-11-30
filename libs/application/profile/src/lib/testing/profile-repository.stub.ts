@@ -6,20 +6,22 @@ export const makeProfileRepositoryStub = (
   overrides: Partial<ProfileRepository> = {}
 ): ProfileRepository => ({
   findActiveByUsername: () =>
-    Effect.dieMessage(
-      'Unexpected ProfileRepository.findActiveByUsername call in test'
+    Effect.die(
+      new Error(
+        'Unexpected ProfileRepository.findActiveByUsername call in test'
+      )
     ),
   findCurrentById: () =>
-    Effect.dieMessage(
-      'Unexpected ProfileRepository.findCurrentById call in test'
+    Effect.die(
+      new Error('Unexpected ProfileRepository.findCurrentById call in test')
     ),
   updateCurrent: () =>
-    Effect.dieMessage(
-      'Unexpected ProfileRepository.updateCurrent call in test'
+    Effect.die(
+      new Error('Unexpected ProfileRepository.updateCurrent call in test')
     ),
   listCurrentByIds: () =>
-    Effect.dieMessage(
-      'Unexpected ProfileRepository.listCurrentByIds call in test'
+    Effect.die(
+      new Error('Unexpected ProfileRepository.listCurrentByIds call in test')
     ),
   ...overrides,
 });

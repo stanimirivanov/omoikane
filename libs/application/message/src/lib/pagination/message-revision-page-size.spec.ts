@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { MessageRevisionPageSizeSchema } from './message-revision-page-size';
 
-const decode = Schema.decodeUnknown(MessageRevisionPageSizeSchema);
+const decode = Schema.decodeUnknownEffect(MessageRevisionPageSizeSchema);
 
 describe('MessageRevisionPageSizeSchema', () => {
   it.each([1, 50, 100])('accepts supported page size %s', async (value) => {

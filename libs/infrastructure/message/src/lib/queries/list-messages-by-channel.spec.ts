@@ -151,12 +151,12 @@ describe('listMessagesByChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(listMessagesByChannel(client, makeQuery()))
+      Effect.result(listMessagesByChannel(client, makeQuery()))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageAccessDeniedError',
         operation: 'read',
       },
@@ -175,12 +175,12 @@ describe('listMessagesByChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(listMessagesByChannel(client, makeQuery()))
+      Effect.result(listMessagesByChannel(client, makeQuery()))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'InvalidMessageDataError',
       },
     });

@@ -13,7 +13,7 @@ import {
 import { toCreateMessageArgs } from '../mapping';
 import type { SupabaseMessageClient } from '../supabase-message-client';
 
-const decodeMessageId = Schema.decodeUnknown(MessageIdSchema);
+const decodeMessageId = Schema.decodeUnknownEffect(MessageIdSchema);
 
 /**
  * Executes the immutable `create_message` database command.

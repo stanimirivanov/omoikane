@@ -10,8 +10,8 @@ export const ActiveMessageSchema = Schema.Struct({
   authorId: ProfileIdSchema,
   status: Schema.Literal('active'),
   content: MessageContentSchema,
-  createdAt: Schema.DateFromSelf,
-  editedAt: Schema.NullOr(Schema.DateFromSelf),
+  createdAt: Schema.Date,
+  editedAt: Schema.NullOr(Schema.Date),
 });
 
 export type ActiveMessage = typeof ActiveMessageSchema.Type;
@@ -22,16 +22,16 @@ export const DeletedMessageSchema = Schema.Struct({
   authorId: ProfileIdSchema,
   status: Schema.Literal('deleted'),
   content: Schema.Null,
-  createdAt: Schema.DateFromSelf,
-  editedAt: Schema.NullOr(Schema.DateFromSelf),
-  deletedAt: Schema.DateFromSelf,
+  createdAt: Schema.Date,
+  editedAt: Schema.NullOr(Schema.Date),
+  deletedAt: Schema.Date,
 });
 
 export type DeletedMessage = typeof DeletedMessageSchema.Type;
 
-export const MessageSchema = Schema.Union(
+export const MessageSchema = Schema.Union([
   ActiveMessageSchema,
-  DeletedMessageSchema
-);
+  DeletedMessageSchema,
+]);
 
 export type Message = typeof MessageSchema.Type;

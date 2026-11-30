@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ArchivedChannelSchema, ChannelSchema } from './channel';
 
-const decodeChannel = Schema.decodeUnknownEither(ChannelSchema);
+const decodeChannel = Schema.decodeUnknownResult(ChannelSchema);
 
 describe('ChannelSchema', () => {
   it('accepts an active navigation projection', () => {
@@ -14,7 +14,7 @@ describe('ChannelSchema', () => {
       description: null,
     });
 
-    expect(result._tag).toBe('Right');
+    expect(result._tag).toBe('Success');
   });
 
   it.each([
@@ -32,7 +32,7 @@ describe('ChannelSchema', () => {
       ...invalidField,
     });
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 });
 

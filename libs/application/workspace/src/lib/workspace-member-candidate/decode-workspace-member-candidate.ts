@@ -11,7 +11,7 @@ export interface WorkspaceMemberCandidate {
   readonly username: string;
 }
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 const readInputField = (
   input: unknown,
@@ -35,12 +35,14 @@ export const decodeWorkspaceMemberCandidate = <Failure>(
   Effect.all({
     workspaceId: decodeString(readInputField(input, 'workspaceId')).pipe(
       Effect.map((value) => value.trim()),
-      Effect.flatMap(Schema.decodeUnknown(WorkspaceIdSchema)),
+      Effect.flatMap(Schema.decodeUnknownEffect(WorkspaceIdSchema)),
       Effect.mapError((cause) => invalidField('workspaceId', cause))
     ),
     username: decodeString(readInputField(input, 'username')).pipe(
       Effect.map((value) => value.trim()),
-      Effect.flatMap(Schema.decodeUnknown(Schema.NonEmptyTrimmedString)),
+      Effect.flatMap(
+        Schema.decodeUnknownEffect(Schema.Trimmed.check(Schema.isNonEmpty()))
+      ),
       Effect.mapError((cause) => invalidField('username', cause))
     ),
   });

@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { AnalysisJobExecution } from './analysis-job';
 import {
@@ -80,16 +80,16 @@ describe('channel-scoped workspace message inventory evaluation fixtures', () =>
 
   it('rejects impossible truncation metadata and duplicate evidence', () => {
     expect(
-      Either.isLeft(
-        Schema.decodeUnknownEither(AnalysisJobSourceSnapshotSchema)({
+      Result.isFailure(
+        Schema.decodeUnknownResult(AnalysisJobSourceSnapshotSchema)({
           sources: [source(1)],
           sourceTruncated: true,
         })
       )
     ).toBe(true);
     expect(
-      Either.isLeft(
-        Schema.decodeUnknownEither(AnalysisJobSourceSnapshotSchema)({
+      Result.isFailure(
+        Schema.decodeUnknownResult(AnalysisJobSourceSnapshotSchema)({
           sources: [source(1), source(1)],
           sourceTruncated: false,
         })

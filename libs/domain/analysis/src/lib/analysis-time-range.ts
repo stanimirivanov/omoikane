@@ -11,19 +11,23 @@ export const ANALYSIS_TIME_RANGE_MAX_DURATION_MILLISECONDS =
  * the start use case because that rule requires the current clock.
  */
 export const AnalysisTimeRangeSchema = Schema.Struct({
-  start: Schema.ValidDateFromSelf,
-  end: Schema.ValidDateFromSelf,
+  start: Schema.Date,
+  end: Schema.Date,
 }).pipe(
-  Schema.filter((range) => range.start.getTime() < range.end.getTime(), {
-    message: () => 'An analysis time range must end after it starts.',
-  }),
-  Schema.filter(
-    (range) =>
-      range.end.getTime() - range.start.getTime() <=
-      ANALYSIS_TIME_RANGE_MAX_DURATION_MILLISECONDS,
-    {
-      message: () => 'An analysis time range cannot exceed 31 days.',
-    }
+  Schema.check(
+    Schema.makeFilter((range) => range.start.getTime() < range.end.getTime(), {
+      message: 'An analysis time range must end after it starts.',
+    })
+  ),
+  Schema.check(
+    Schema.makeFilter(
+      (range) =>
+        range.end.getTime() - range.start.getTime() <=
+        ANALYSIS_TIME_RANGE_MAX_DURATION_MILLISECONDS,
+      {
+        message: 'An analysis time range cannot exceed 31 days.',
+      }
+    )
   )
 );
 

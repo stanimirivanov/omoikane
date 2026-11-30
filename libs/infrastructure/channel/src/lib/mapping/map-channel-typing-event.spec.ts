@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import { mapChannelTypingEvent } from './map-channel-typing-event';
@@ -20,13 +20,13 @@ describe('mapChannelTypingEvent', () => {
         },
         channelId
       )
-    ).toMatchObject({ _tag: 'Right', right: { isTyping: true } });
+    ).toMatchObject({ _tag: 'Success', success: { isTyping: true } });
   });
 
   it('rejects malformed or cross-channel events', () => {
-    expect(Either.isLeft(mapChannelTypingEvent(null, channelId))).toBe(true);
+    expect(Result.isFailure(mapChannelTypingEvent(null, channelId))).toBe(true);
     expect(
-      Either.isLeft(
+      Result.isFailure(
         mapChannelTypingEvent(
           {
             payload: {

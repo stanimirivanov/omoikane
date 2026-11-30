@@ -1,4 +1,4 @@
-import { Effect, Either, Layer } from 'effect';
+import { Effect, Result, Layer } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AccessTokenValidatorTag,
@@ -41,13 +41,13 @@ describe('validateAccessToken', () => {
       const result = await Effect.runPromise(
         validateAccessToken(input).pipe(
           Effect.provide(makeLayer(validate)),
-          Effect.either
+          Effect.result
         )
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: { _tag: 'InvalidAccessTokenError' },
+        _tag: 'Failure',
+        failure: { _tag: 'InvalidAccessTokenError' },
       });
       expect(validate).not.toHaveBeenCalled();
     }
@@ -62,13 +62,13 @@ describe('validateAccessToken', () => {
     const result = await Effect.runPromise(
       validateAccessToken('access-token').pipe(
         Effect.provide(makeLayer(validate)),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 });

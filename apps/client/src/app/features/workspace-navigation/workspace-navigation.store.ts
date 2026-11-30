@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import type {
   ArchiveWorkspaceError,
   CreateWorkspaceError,
@@ -305,8 +305,8 @@ export const WorkspaceNavigationStore = signalStore(
           loading = workspaceApplication
             .listAccessibleWorkspaces()
             .then((result) => {
-              Either.match(result, {
-                onLeft: () => {
+              Result.match(result, {
+                onFailure: () => {
                   selectionVersion += 1;
                   locallyIncludedWorkspaces.clear();
                   patchState(store, {
@@ -319,7 +319,7 @@ export const WorkspaceNavigationStore = signalStore(
                     },
                   });
                 },
-                onRight: (workspaces) => {
+                onSuccess: (workspaces) => {
                   selectionVersion += 1;
                   patchState(store, {
                     workspaces: reconcileAccessibleWorkspaces(workspaces),
@@ -437,8 +437,8 @@ export const WorkspaceNavigationStore = signalStore(
 
           const result = await workspaceApplication.createWorkspace(input);
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 creationStatus: 'failed',
                 creationError: toWorkspaceCreationError(error),
@@ -446,7 +446,7 @@ export const WorkspaceNavigationStore = signalStore(
 
               return null;
             },
-            onRight: (workspace) => {
+            onSuccess: (workspace) => {
               patchState(store, {
                 workspaces: upsertWorkspace(store.workspaces(), workspace),
                 creationStatus: 'idle',
@@ -501,8 +501,8 @@ export const WorkspaceNavigationStore = signalStore(
             return null;
           }
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 updateStatus: 'failed',
                 updateError: toWorkspaceUpdateError(error),
@@ -510,7 +510,7 @@ export const WorkspaceNavigationStore = signalStore(
 
               return null;
             },
-            onRight: (workspace) => {
+            onSuccess: (workspace) => {
               patchState(store, {
                 workspaces: upsertWorkspace(store.workspaces(), workspace),
                 updateStatus: 'idle',
@@ -563,7 +563,7 @@ export const WorkspaceNavigationStore = signalStore(
             workspaceId,
           });
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             if (selectionIsObsolete(workspaceId, version)) {
               patchState(store, {
                 archiveStatus: 'idle',
@@ -576,7 +576,7 @@ export const WorkspaceNavigationStore = signalStore(
             patchState(store, {
               archiveStatus: 'failed',
               archivingWorkspaceId: null,
-              archiveError: toWorkspaceArchiveError(result.left),
+              archiveError: toWorkspaceArchiveError(result.failure),
             });
             return null;
           }
@@ -631,7 +631,7 @@ export const WorkspaceNavigationStore = signalStore(
             workspaceId,
           });
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             if (selectionIsObsolete(workspaceId, version)) {
               patchState(store, {
                 departureStatus: 'idle',
@@ -644,7 +644,7 @@ export const WorkspaceNavigationStore = signalStore(
             patchState(store, {
               departureStatus: 'failed',
               departingWorkspaceId: null,
-              departureError: toWorkspaceDepartureError(result.left),
+              departureError: toWorkspaceDepartureError(result.failure),
             });
             return null;
           }

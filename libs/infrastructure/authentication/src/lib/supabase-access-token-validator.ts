@@ -9,7 +9,7 @@ import {
 } from '@omoikane/application/authentication';
 import type { SupabaseAccessTokenClient } from './supabase-access-token-client';
 
-const decodeIdentity = Schema.decodeUnknownEither(
+const decodeIdentity = Schema.decodeUnknownEffect(
   AuthenticatedRequestIdentitySchema
 );
 

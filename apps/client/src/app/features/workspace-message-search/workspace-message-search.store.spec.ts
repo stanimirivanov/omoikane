@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   InvalidMessageSearchQueryError,
@@ -60,7 +60,7 @@ describe('WorkspaceMessageSearchStore', () => {
   it('retains ranked results for the selected workspace', async () => {
     const searchWorkspaceMessages = vi
       .fn()
-      .mockResolvedValue(Either.right([result]));
+      .mockResolvedValue(Result.succeed([result]));
     const store = configureStore(searchWorkspaceMessages);
 
     store.selectWorkspace(workspaceId);
@@ -83,10 +83,10 @@ describe('WorkspaceMessageSearchStore', () => {
     const searchWorkspaceMessages = vi
       .fn()
       .mockResolvedValueOnce(
-        Either.left(new InvalidMessageSearchQueryError({ cause: null }))
+        Result.fail(new InvalidMessageSearchQueryError({ cause: null }))
       )
       .mockResolvedValueOnce(
-        Either.left(
+        Result.fail(
           new MessageRepositoryUnavailableError({
             operation: 'read',
             cause: null,
@@ -106,11 +106,11 @@ describe('WorkspaceMessageSearchStore', () => {
   it('ignores a completed search after workspace selection changes', async () => {
     let resolveSearch:
       | ((
-          value: Either.Either<readonly WorkspaceMessageSearchResult[]>
+          value: Result.Result<readonly WorkspaceMessageSearchResult[]>
         ) => void)
       | undefined;
     const pendingSearch = new Promise<
-      Either.Either<readonly WorkspaceMessageSearchResult[]>
+      Result.Result<readonly WorkspaceMessageSearchResult[]>
     >((resolve) => {
       resolveSearch = resolve;
     });
@@ -119,7 +119,7 @@ describe('WorkspaceMessageSearchStore', () => {
 
     const search = store.search('decision');
     store.selectWorkspace(nextWorkspaceId);
-    resolveSearch?.(Either.right([result]));
+    resolveSearch?.(Result.succeed([result]));
     await search;
 
     expect(store.workspaceId()).toBe(nextWorkspaceId);

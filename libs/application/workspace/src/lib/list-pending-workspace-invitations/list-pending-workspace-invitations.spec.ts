@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceRepositoryUnavailableError } from '../repository';
 import {
@@ -36,9 +36,9 @@ describe('listPendingWorkspaceInvitations', () => {
       Effect.runPromise(
         listPendingWorkspaceInvitations.pipe(
           Effect.provide(repositoryLayer),
-          Effect.either
+          Effect.result
         )
       )
-    ).resolves.toEqual(Either.left(failure));
+    ).resolves.toEqual(Result.fail(failure));
   });
 });

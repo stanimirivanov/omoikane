@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { InvalidProfileDataError } from '@omoikane/application/profile';
 import { ProfileSchema, type Profile } from '@omoikane/domain/profile';
 
-const decodeProfile = Schema.decodeUnknown(ProfileSchema);
+const decodeProfile = Schema.decodeUnknownEffect(ProfileSchema);
 
 /**
  * Narrow projection selected from `current_profiles`.

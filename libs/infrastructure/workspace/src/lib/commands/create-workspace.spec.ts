@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { CreateWorkspaceCommand } from '@omoikane/application/workspace';
 import {
@@ -70,12 +70,12 @@ describe('createWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      createWorkspace(stub.client, command).pipe(Effect.either)
+      createWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'WorkspaceSlugUnavailableError',
         slug: 'product-design',
       });
@@ -93,12 +93,12 @@ describe('createWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      createWorkspace(stub.client, command).pipe(Effect.either)
+      createWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 
@@ -109,12 +109,12 @@ describe('createWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      createWorkspace(stub.client, command).pipe(Effect.either)
+      createWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceDataError');
     }
   });
 });

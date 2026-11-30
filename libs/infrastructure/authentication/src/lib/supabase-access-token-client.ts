@@ -18,7 +18,7 @@ export interface SupabaseAccessTokenClient {
 }
 
 export const SupabaseAccessTokenClientTag =
-  Context.GenericTag<SupabaseAccessTokenClient>(
+  Context.Service<SupabaseAccessTokenClient>(
     '@omoikane/infrastructure/authentication/SupabaseAccessTokenClient'
   );
 

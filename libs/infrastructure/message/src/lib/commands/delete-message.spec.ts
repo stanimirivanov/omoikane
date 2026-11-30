@@ -38,12 +38,12 @@ describe('deleteMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(deleteMessage(client, deleteMessageCommand))
+      Effect.result(deleteMessage(client, deleteMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageNotFoundError',
         messageId,
       },
@@ -63,12 +63,12 @@ describe('deleteMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(deleteMessage(client, deleteMessageCommand))
+      Effect.result(deleteMessage(client, deleteMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageAccessDeniedError',
         operation: 'delete',
       },
@@ -87,12 +87,12 @@ describe('deleteMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(deleteMessage(client, deleteMessageCommand))
+      Effect.result(deleteMessage(client, deleteMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageMutationNotAllowedError',
         messageId,
         operation: 'delete',
@@ -106,12 +106,12 @@ describe('deleteMessage', () => {
     const client = makeThrowingRpcClientStub(error);
 
     const result = await Effect.runPromise(
-      Effect.either(deleteMessage(client, deleteMessageCommand))
+      Effect.result(deleteMessage(client, deleteMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageRepositoryUnavailableError',
         operation: 'delete',
         cause: error,

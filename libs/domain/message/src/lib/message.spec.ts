@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MessageSchema } from './message';
 
 describe('MessageSchema', () => {
-  const decode = Schema.decodeUnknown(MessageSchema);
+  const decode = Schema.decodeUnknownEffect(MessageSchema);
 
   it('accepts an active message', async () => {
     const result = await Effect.runPromise(

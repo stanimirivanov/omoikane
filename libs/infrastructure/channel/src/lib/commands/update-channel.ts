@@ -9,7 +9,9 @@ import { mapChannelRepositoryError, mapChannelUpdateError } from '../errors';
 import { toUpdateChannelArgs } from '../mapping';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
 
-const decodeVersionId = Schema.decodeUnknown(Schema.UUID);
+const decodeVersionId = Schema.decodeUnknownEffect(
+  Schema.String.check(Schema.isUUID())
+);
 
 /**
  * Executes the transactional channel-update RPC and validates its immutable

@@ -4,7 +4,7 @@ import {
   type WorkspaceId,
 } from '@omoikane/domain/workspace';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 const readWorkspaceId = (input: unknown): unknown =>
   typeof input === 'object' && input !== null
@@ -21,6 +21,6 @@ export const decodeWorkspaceId = <Failure>(
 ): Effect.Effect<WorkspaceId, Failure> =>
   decodeString(readWorkspaceId(input)).pipe(
     Effect.map((value) => value.trim()),
-    Effect.flatMap(Schema.decodeUnknown(WorkspaceIdSchema)),
+    Effect.flatMap(Schema.decodeUnknownEffect(WorkspaceIdSchema)),
     Effect.mapError(invalid)
   );

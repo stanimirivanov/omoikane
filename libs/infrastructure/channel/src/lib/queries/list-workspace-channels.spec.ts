@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
 import { currentChannelRow, makeChannelListClientStub } from '../testing';
@@ -41,12 +41,12 @@ describe('listWorkspaceChannels', () => {
     });
 
     const result = await Effect.runPromise(
-      listWorkspaceChannels(stub.client, workspaceId).pipe(Effect.either)
+      listWorkspaceChannels(stub.client, workspaceId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ChannelRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ChannelRepositoryUnavailableError');
     }
   });
 });

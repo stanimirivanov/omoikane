@@ -1,8 +1,8 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceMemberSchema } from './workspace-member';
 
-const decodeMember = Schema.decodeUnknownEither(WorkspaceMemberSchema);
+const decodeMember = Schema.decodeUnknownResult(WorkspaceMemberSchema);
 
 describe('WorkspaceMemberSchema', () => {
   it.each(['owner', 'member'])('decodes an active %s projection', (role) => {
@@ -12,7 +12,7 @@ describe('WorkspaceMemberSchema', () => {
       role,
     });
 
-    expect(Either.isRight(result)).toBe(true);
+    expect(Result.isSuccess(result)).toBe(true);
   });
 
   it.each([
@@ -27,6 +27,6 @@ describe('WorkspaceMemberSchema', () => {
       ...invalidField,
     });
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
   });
 });

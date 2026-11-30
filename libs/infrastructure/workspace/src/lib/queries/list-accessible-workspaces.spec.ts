@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { currentWorkspaceRow, makeWorkspaceListClientStub } from '../testing';
 import { listAccessibleWorkspaces } from './list-accessible-workspaces';
@@ -38,13 +38,13 @@ describe('listAccessibleWorkspaces', () => {
     });
 
     const result = await Effect.runPromise(
-      listAccessibleWorkspaces(stub.client).pipe(Effect.either)
+      listAccessibleWorkspaces(stub.client).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
 
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 });

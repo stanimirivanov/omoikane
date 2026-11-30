@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStore,
@@ -177,17 +177,17 @@ export const WorkspaceInvitationsStore = signalStore(
               return;
             }
 
-            if (Either.isLeft(result)) {
+            if (Result.isFailure(result)) {
               patchState(store, {
                 managedInvitations: [],
                 ownerLoadStatus: 'failed',
-                ownerError: presentOwnerListError(result.left),
+                ownerError: presentOwnerListError(result.failure),
               });
               return;
             }
 
             patchState(store, {
-              managedInvitations: result.right,
+              managedInvitations: result.success,
               ownerLoadStatus: 'loaded',
               ownerError: null,
             });
@@ -206,7 +206,7 @@ export const WorkspaceInvitationsStore = signalStore(
         invitationId: WorkspaceInvitationId,
         kind: WorkspaceInvitationResponseKind,
         execute: () => Promise<
-          Either.Either<
+          Result.Result<
             unknown,
             AcceptWorkspaceInvitationError | DeclineWorkspaceInvitationError
           >
@@ -236,9 +236,10 @@ export const WorkspaceInvitationsStore = signalStore(
 
         const result = await execute();
 
-        if (Either.isLeft(result)) {
+        if (Result.isFailure(result)) {
           const responseNoLongerAvailable =
-            result.left._tag === 'WorkspaceInvitationResponseNotAllowedError';
+            result.failure._tag ===
+            'WorkspaceInvitationResponseNotAllowedError';
 
           patchState(store, {
             ...(responseNoLongerAvailable
@@ -253,7 +254,7 @@ export const WorkspaceInvitationsStore = signalStore(
             responseStatus: 'failed',
             responseKind: kind,
             respondingInvitationId: null,
-            responseError: presentResponseError(result.left),
+            responseError: presentResponseError(result.failure),
           });
           return null;
         }
@@ -286,7 +287,7 @@ export const WorkspaceInvitationsStore = signalStore(
           loading = workspaceApplication
             .listPendingWorkspaceInvitations()
             .then((result) => {
-              if (Either.isLeft(result)) {
+              if (Result.isFailure(result)) {
                 patchState(store, {
                   invitations: [],
                   loadStatus: 'failed',
@@ -299,7 +300,7 @@ export const WorkspaceInvitationsStore = signalStore(
               }
 
               patchState(store, {
-                invitations: result.right,
+                invitations: result.success,
                 loadStatus: 'loaded',
                 error: null,
               });
@@ -347,10 +348,10 @@ export const WorkspaceInvitationsStore = signalStore(
             return false;
           }
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             patchState(store, {
               creationStatus: 'failed',
-              creationError: presentCreationError(result.left),
+              creationError: presentCreationError(result.failure),
             });
             return false;
           }
@@ -397,9 +398,9 @@ export const WorkspaceInvitationsStore = signalStore(
             return false;
           }
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             const noLongerAvailable =
-              result.left._tag ===
+              result.failure._tag ===
               'WorkspaceInvitationCancellationNotAllowedError';
 
             patchState(store, {
@@ -412,7 +413,7 @@ export const WorkspaceInvitationsStore = signalStore(
                 : {}),
               cancellationStatus: 'failed',
               cancellingInvitationId: null,
-              cancellationError: presentCancellationError(result.left),
+              cancellationError: presentCancellationError(result.failure),
             });
             return false;
           }

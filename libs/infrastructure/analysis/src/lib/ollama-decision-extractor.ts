@@ -62,17 +62,23 @@ export interface OllamaDecisionExtractorConfig {
 const OllamaChatResponseSchema = Schema.Struct({
   model: Schema.String,
   done: Schema.Literal(true),
-  done_reason: Schema.optional(Schema.Literal('stop', 'length')),
+  done_reason: Schema.optional(Schema.Literals(['stop', 'length'])),
   message: Schema.Struct({
     role: Schema.Literal('assistant'),
-    content: Schema.String.pipe(Schema.maxLength(1_000_000)),
+    content: Schema.String.pipe(Schema.check(Schema.isMaxLength(1_000_000))),
     tool_calls: Schema.optional(Schema.Array(Schema.Unknown)),
   }),
   prompt_eval_count: Schema.optional(
-    Schema.Number.pipe(Schema.int(), Schema.nonNegative())
+    Schema.Number.pipe(
+      Schema.check(Schema.isInt()),
+      Schema.check(Schema.isGreaterThanOrEqualTo(0))
+    )
   ),
   eval_count: Schema.optional(
-    Schema.Number.pipe(Schema.int(), Schema.nonNegative())
+    Schema.Number.pipe(
+      Schema.check(Schema.isInt()),
+      Schema.check(Schema.isGreaterThanOrEqualTo(0))
+    )
   ),
 });
 
@@ -125,9 +131,9 @@ const decodeSuccessfulResponse = (
   value: unknown
 ): Effect.Effect<DecisionExtractionResponse, DecisionExtractionError> =>
   Effect.gen(function* () {
-    const response = yield* Schema.decodeUnknown(OllamaChatResponseSchema)(
-      value
-    ).pipe(Effect.mapError(invalidOutput));
+    const response = yield* Schema.decodeUnknownEffect(
+      OllamaChatResponseSchema
+    )(value).pipe(Effect.mapError(invalidOutput));
     if (response.model !== configuredModel) {
       return yield* new UnsupportedDecisionExtractionConfigurationError();
     }
@@ -137,8 +143,8 @@ const decodeSuccessfulResponse = (
     if ((response.message.tool_calls?.length ?? 0) > 0) {
       return yield* invalidOutput();
     }
-    const output = yield* Schema.decodeUnknown(
-      Schema.parseJson(DecisionExtractionOutputSchema)
+    const output = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(DecisionExtractionOutputSchema)
     )(response.message.content, { onExcessProperty: 'error' }).pipe(
       Effect.mapError(invalidOutput)
     );

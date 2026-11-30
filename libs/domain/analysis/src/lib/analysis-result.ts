@@ -5,23 +5,23 @@ import { AnalysisResultSourceSchema } from './analysis-result-source';
 import { DecisionCandidateSchema } from './decision-candidate';
 
 // prettier-ignore
-export const AnalysisResultIdSchema = Schema.UUID.pipe(
+export const AnalysisResultIdSchema = Schema.String.check(Schema.isUUID()).pipe(
   Schema.brand('AnalysisResultId')
 );
 
-export const AnalysisDecisionCandidateIdSchema = Schema.UUID.pipe(
-  Schema.brand('AnalysisDecisionCandidateId')
-);
+export const AnalysisDecisionCandidateIdSchema = Schema.String.check(
+  Schema.isUUID()
+).pipe(Schema.brand('AnalysisDecisionCandidateId'));
 
 // prettier-ignore
-export const AnalysisDecisionReviewIdSchema = Schema.UUID.pipe(
+export const AnalysisDecisionReviewIdSchema = Schema.String.check(Schema.isUUID()).pipe(
   Schema.brand('AnalysisDecisionReviewId')
 );
 
-export const AnalysisDecisionReviewActionSchema = Schema.Literal(
+export const AnalysisDecisionReviewActionSchema = Schema.Literals([
   'confirm',
-  'reject'
-);
+  'reject',
+]);
 
 export const AnalysisDecisionReviewSchema = Schema.Struct({
   id: AnalysisDecisionReviewIdSchema,
@@ -30,20 +30,28 @@ export const AnalysisDecisionReviewSchema = Schema.Struct({
   action: AnalysisDecisionReviewActionSchema,
   reason: Schema.NullOr(
     Schema.String.pipe(
-      Schema.nonEmptyString(),
-      Schema.maxLength(500),
-      Schema.pattern(/^[^\r\n]+$/u)
+      Schema.check(Schema.isNonEmpty()),
+      Schema.check(Schema.isMaxLength(500)),
+      Schema.check(Schema.isPattern(/^[^\r\n]+$/u))
     )
   ),
-  occurredAt: Schema.DateFromSelf,
+  occurredAt: Schema.Date,
 });
 
 export const AnalysisFindingSchema = Schema.Struct({
   kind: Schema.Literal('workspace-message-inventory'),
   status: Schema.Literal('proposed'),
-  title: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(120)),
-  summary: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(500)),
-  confidence: Schema.Number.pipe(Schema.between(0, 1)),
+  title: Schema.String.pipe(
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(120))
+  ),
+  summary: Schema.String.pipe(
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(500))
+  ),
+  confidence: Schema.Number.pipe(
+    Schema.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
+  ),
 });
 
 const resultSourceInvariant = <
@@ -66,39 +74,46 @@ export const WorkspaceMessageInventoryResultSchema = Schema.Struct({
   analysisRunId: AnalysisRunIdSchema,
   kind: Schema.Literal('workspace-message-inventory'),
   processorVersion: Schema.String.pipe(
-    Schema.nonEmptyString(),
-    Schema.maxLength(128)
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(128))
   ),
   providerKind: Schema.Literal('deterministic'),
   model: Schema.Null,
   evaluationVersion: Schema.Literal('workspace-message-inventory.v1'),
-  sourceCount: Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+  sourceCount: Schema.Number.pipe(
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
   sourceTruncated: Schema.Boolean,
   sources: Schema.Array(AnalysisResultSourceSchema),
   finding: AnalysisFindingSchema,
-  createdAt: Schema.DateFromSelf,
+  createdAt: Schema.Date,
 }).pipe(
-  Schema.filter(resultSourceInvariant, {
-    message: () => 'Analysis result source metadata is inconsistent.',
-  })
+  Schema.check(
+    Schema.makeFilter(resultSourceInvariant, {
+      message: 'Analysis result source metadata is inconsistent.',
+    })
+  )
 );
 
 export const AnalysisDecisionCandidateSchema = Schema.Struct({
   id: AnalysisDecisionCandidateIdSchema,
-  status: Schema.Literal('proposed', 'confirmed', 'rejected'),
+  status: Schema.Literals(['proposed', 'confirmed', 'rejected']),
   review: Schema.NullOr(AnalysisDecisionReviewSchema),
   ...DecisionCandidateSchema.fields,
 }).pipe(
-  Schema.filter(
-    (candidate) =>
-      (candidate.status === 'proposed' && candidate.review === null) ||
-      (candidate.status === 'confirmed' &&
-        candidate.review?.action === 'confirm' &&
-        candidate.review.candidateId === candidate.id) ||
-      (candidate.status === 'rejected' &&
-        candidate.review?.action === 'reject' &&
-        candidate.review.candidateId === candidate.id),
-    { message: () => 'Decision candidate review state is inconsistent.' }
+  Schema.check(
+    Schema.makeFilter(
+      (candidate) =>
+        (candidate.status === 'proposed' && candidate.review === null) ||
+        (candidate.status === 'confirmed' &&
+          candidate.review?.action === 'confirm' &&
+          candidate.review.candidateId === candidate.id) ||
+        (candidate.status === 'rejected' &&
+          candidate.review?.action === 'reject' &&
+          candidate.review.candidateId === candidate.id),
+      { message: 'Decision candidate review state is inconsistent.' }
+    )
   )
 );
 
@@ -109,10 +124,15 @@ export const DecisionForensicsResultSchema = Schema.Struct({
   kind: Schema.Literal('decision-forensics'),
   processorVersion: Schema.Literal('analysis.decision-forensics.v1'),
   providerKind: Schema.Literal('ollama'),
-  model: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(128)),
+  model: Schema.String.pipe(
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(128))
+  ),
   resultSchemaVersion: Schema.Literal('decision-forensics.result.v1'),
   promptVersion: Schema.Literal('decision-forensics.extract.v1'),
-  promptDigest: Schema.String.pipe(Schema.pattern(/^[0-9a-f]{64}$/u)),
+  promptDigest: Schema.String.pipe(
+    Schema.check(Schema.isPattern(/^[0-9a-f]{64}$/u))
+  ),
   evaluationVersion: Schema.Literal('decision-forensics.evaluation.v1'),
   generationPolicy: Schema.Struct({
     temperature: Schema.Literal(0),
@@ -122,30 +142,46 @@ export const DecisionForensicsResultSchema = Schema.Struct({
   }),
   usage: Schema.Struct({
     inputUnits: Schema.NullOr(
-      Schema.Number.pipe(Schema.int(), Schema.nonNegative())
+      Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isGreaterThanOrEqualTo(0))
+      )
     ),
     outputUnits: Schema.NullOr(
-      Schema.Number.pipe(Schema.int(), Schema.nonNegative())
+      Schema.Number.pipe(
+        Schema.check(Schema.isInt()),
+        Schema.check(Schema.isGreaterThanOrEqualTo(0))
+      )
     ),
   }),
-  sourceCount: Schema.Number.pipe(Schema.int(), Schema.between(0, 100)),
-  sourceTruncated: Schema.Boolean,
-  sources: Schema.Array(AnalysisResultSourceSchema).pipe(Schema.maxItems(100)),
-  summary: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(500)),
-  candidates: Schema.Array(AnalysisDecisionCandidateSchema).pipe(
-    Schema.maxItems(20)
+  sourceCount: Schema.Number.pipe(
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isBetween({ minimum: 0, maximum: 100 }))
   ),
-  createdAt: Schema.DateFromSelf,
+  sourceTruncated: Schema.Boolean,
+  sources: Schema.Array(AnalysisResultSourceSchema).pipe(
+    Schema.check(Schema.isMaxLength(100))
+  ),
+  summary: Schema.String.pipe(
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(500))
+  ),
+  candidates: Schema.Array(AnalysisDecisionCandidateSchema).pipe(
+    Schema.check(Schema.isMaxLength(20))
+  ),
+  createdAt: Schema.Date,
 }).pipe(
-  Schema.filter(resultSourceInvariant, {
-    message: () => 'Decision result source metadata is inconsistent.',
-  })
+  Schema.check(
+    Schema.makeFilter(resultSourceInvariant, {
+      message: 'Decision result source metadata is inconsistent.',
+    })
+  )
 );
 
-export const AnalysisResultSchema = Schema.Union(
+export const AnalysisResultSchema = Schema.Union([
   WorkspaceMessageInventoryResultSchema,
-  DecisionForensicsResultSchema
-);
+  DecisionForensicsResultSchema,
+]);
 
 export type AnalysisResultId = typeof AnalysisResultIdSchema.Type;
 export type AnalysisDecisionCandidateId =

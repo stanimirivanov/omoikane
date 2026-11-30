@@ -5,7 +5,7 @@ import { WorkspaceIdSchema } from './workspace-id';
 /**
  * Active workspace role exposed by the membership directory.
  */
-export const WorkspaceMemberRoleSchema = Schema.Literal('owner', 'member');
+export const WorkspaceMemberRoleSchema = Schema.Literals(['owner', 'member']);
 
 export type WorkspaceMemberRole = typeof WorkspaceMemberRoleSchema.Type;
 

@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   WorkspaceLastOwnerRemovalError,
@@ -82,13 +82,13 @@ describe('removeWorkspaceMember', () => {
     const result = await Effect.runPromise(
       removeWorkspaceMember(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidWorkspaceMemberRemovalInputError',
         field,
       });
@@ -109,9 +109,9 @@ describe('removeWorkspaceMember', () => {
       removeWorkspaceMember({
         workspaceId: workspace.id,
         profileId: workspaceMember.profileId,
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

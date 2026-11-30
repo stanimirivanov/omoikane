@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceRepositoryUnavailableError } from '../repository';
 import {
@@ -48,12 +48,14 @@ describe('listWorkspaceMembers', () => {
       listWorkspaceMembers({
         workspaceId: workspace.id,
         after: { role: 'owner', profileId: 'not-a-profile-id' },
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBeInstanceOf(InvalidWorkspaceMemberListInputError);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBeInstanceOf(
+        InvalidWorkspaceMemberListInputError
+      );
     }
     expect(listActiveMembers).not.toHaveBeenCalled();
   });
@@ -69,10 +71,10 @@ describe('listWorkspaceMembers', () => {
     const result = await Effect.runPromise(
       listWorkspaceMembers({ workspaceId: workspace.id }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

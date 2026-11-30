@@ -10,7 +10,7 @@ import {
 } from '@omoikane/domain/workspace';
 import { mapCurrentWorkspace } from './map-current-workspace';
 
-const decodeInvitation = Schema.decodeUnknown(WorkspaceInvitationSchema);
+const decodeInvitation = Schema.decodeUnknownEffect(WorkspaceInvitationSchema);
 
 export interface WorkspaceInvitationProjectionRow {
   readonly workspace_invitation_id: string | null;
@@ -31,8 +31,8 @@ export interface PendingWorkspaceInvitationForOwnerRow
   readonly invited_username: string | null;
 }
 
-const decodeOptionalUsername = Schema.decodeUnknown(
-  Schema.NullOr(Schema.NonEmptyTrimmedString)
+const decodeOptionalUsername = Schema.decodeUnknownEffect(
+  Schema.NullOr(Schema.Trimmed.check(Schema.isNonEmpty()))
 );
 
 /** Decodes one provider invitation projection into the domain contract. */

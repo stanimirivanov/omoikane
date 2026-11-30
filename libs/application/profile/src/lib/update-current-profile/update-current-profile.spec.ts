@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ProfileUsernameUnavailableError } from '../repository';
 import { makeUpdateCurrentProfileRepository, profile } from '../testing';
@@ -68,13 +68,13 @@ describe('updateCurrentProfile', () => {
     const result = await Effect.runPromise(
       updateCurrentProfile(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidProfileUpdateInputError',
         field,
       });
@@ -94,12 +94,12 @@ describe('updateCurrentProfile', () => {
       updateCurrentProfile({
         displayName: 'Workspace Owner',
         avatarUrl,
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'InvalidProfileUpdateInputError',
         field: 'avatarUrl',
       },
@@ -137,9 +137,9 @@ describe('updateCurrentProfile', () => {
       updateCurrentProfile({
         displayName: 'Workspace Owner',
         username: 'owner',
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

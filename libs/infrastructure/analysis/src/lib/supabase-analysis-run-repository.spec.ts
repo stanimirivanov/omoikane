@@ -401,12 +401,12 @@ describe('makeSupabaseAnalysisRunRepository', () => {
       client({ start: vi.fn().mockResolvedValue({ data: null, error }) })
     );
     const result = await Effect.runPromise(
-      repository.start(command).pipe(Effect.either)
+      repository.start(command).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'AnalysisRunNotAccessibleError' },
+      _tag: 'Failure',
+      failure: { _tag: 'AnalysisRunNotAccessibleError' },
     });
   });
 
@@ -650,12 +650,12 @@ describe('makeSupabaseAnalysisRunRepository', () => {
       })
     );
     const result = await Effect.runPromise(
-      repository.start(command).pipe(Effect.either)
+      repository.start(command).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidAnalysisRunDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidAnalysisRunDataError' },
     });
   });
 
@@ -835,12 +835,12 @@ describe('makeSupabaseAnalysisRunRepository', () => {
           eventId: '40000000-0000-4000-8000-000000000001',
           claimToken: '50000000-0000-4000-8000-000000000001',
         } as AnalysisRunOutboxClaim)
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'AnalysisRunOutboxClaimLostError' },
+      _tag: 'Failure',
+      failure: { _tag: 'AnalysisRunOutboxClaimLostError' },
     });
   });
 
@@ -915,12 +915,12 @@ describe('makeSupabaseAnalysisRunRepository', () => {
           result: resultDraft,
           durationMilliseconds: 1,
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'AnalysisJobLeaseLostError' },
+      _tag: 'Failure',
+      failure: { _tag: 'AnalysisJobLeaseLostError' },
     });
   });
 
@@ -942,11 +942,11 @@ describe('makeSupabaseAnalysisRunRepository', () => {
           result: resultDraft,
           durationMilliseconds: 1,
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidAnalysisRunDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidAnalysisRunDataError' },
     });
     expect(JSON.stringify(result)).not.toContain('PRIVATE_RESULT_DETAIL');
   });

@@ -41,13 +41,13 @@ describe('editMessage', () => {
     const result = await Effect.runPromise(
       editMessage({ messageId, content: '   ' }).pipe(
         Effect.provide(makeMessageRepositoryLayer({ edit, findById })),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidEditedMessageContentError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidEditedMessageContentError' },
     });
     expect(edit).not.toHaveBeenCalled();
     expect(findById).not.toHaveBeenCalled();
@@ -61,13 +61,13 @@ describe('editMessage', () => {
     const result = await Effect.runPromise(
       editMessage({ messageId, content: messageContent }).pipe(
         Effect.provide(makeMessageRepositoryLayer({ edit, findById })),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageContentUnchangedError',
         messageId,
       },
@@ -86,13 +86,13 @@ describe('editMessage', () => {
     const result = await Effect.runPromise(
       editMessage({ messageId, content: messageContent }).pipe(
         Effect.provide(makeMessageRepositoryLayer({ edit, findById })),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageMutationNotAllowedError',
         messageId,
         operation: 'edit',

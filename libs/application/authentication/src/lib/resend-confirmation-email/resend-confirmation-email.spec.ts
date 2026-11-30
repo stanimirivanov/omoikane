@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   ConfirmationEmailResendRateLimitedError,
@@ -37,12 +37,12 @@ describe('resendConfirmationEmail', () => {
     const result = await Effect.runPromise(
       externalInput({ email: 'owner@example.com', redirectUrl: null }).pipe(
         Effect.provide(serviceLayer),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toEqual(
-      Either.left(
+      Result.fail(
         new InvalidConfirmationEmailResendInputError({ field: 'redirectUrl' })
       )
     );
@@ -58,9 +58,9 @@ describe('resendConfirmationEmail', () => {
       resendConfirmationEmail({
         email: 'owner@example.com',
         redirectUrl: 'http://localhost:4200/',
-      }).pipe(Effect.provide(serviceLayer), Effect.either)
+      }).pipe(Effect.provide(serviceLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

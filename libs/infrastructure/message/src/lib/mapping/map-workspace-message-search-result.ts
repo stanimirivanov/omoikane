@@ -22,7 +22,7 @@ const MessageSearchChannelSchema = Schema.Struct({
   slug: ChannelSlugSchema,
 });
 
-const decodeChannel = Schema.decodeUnknown(MessageSearchChannelSchema);
+const decodeChannel = Schema.decodeUnknownEffect(MessageSearchChannelSchema);
 
 /** Validates an RPC row into the provider-independent search projection. */
 export const mapWorkspaceMessageSearchResult = (

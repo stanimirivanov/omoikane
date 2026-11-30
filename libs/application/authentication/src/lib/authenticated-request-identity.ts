@@ -14,7 +14,7 @@ export interface AuthenticatedRequestIdentity {
 }
 
 /** Runtime decoder used where an identity provider crosses into application code. */
-export const AuthenticatedRequestIdentitySchema: Schema.Schema<AuthenticatedRequestIdentity> =
+export const AuthenticatedRequestIdentitySchema: Schema.Codec<AuthenticatedRequestIdentity> =
   Schema.Struct({
-    userId: Schema.String.pipe(Schema.pattern(uuidPattern)),
+    userId: Schema.String.pipe(Schema.check(Schema.isPattern(uuidPattern))),
   });

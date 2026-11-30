@@ -285,6 +285,6 @@ export interface WorkspaceRepository {
  * Application programs yield this Tag to request a `WorkspaceRepository`.
  * Infrastructure supplies the concrete implementation through a Layer.
  */
-export const WorkspaceRepositoryTag = Context.GenericTag<WorkspaceRepository>(
+export const WorkspaceRepositoryTag = Context.Service<WorkspaceRepository>(
   '@omoikane/application/workspace/WorkspaceRepository'
 );

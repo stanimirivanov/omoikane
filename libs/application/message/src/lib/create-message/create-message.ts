@@ -8,7 +8,7 @@ import {
 } from './create-message-error';
 import type { CreateMessageInput } from './create-message-input';
 
-const decodeMessageContent = Schema.decodeUnknown(MessageContentSchema);
+const decodeMessageContent = Schema.decodeUnknownEffect(MessageContentSchema);
 
 /**
  * Creates a message and returns its current validated projection.

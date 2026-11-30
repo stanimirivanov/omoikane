@@ -4,9 +4,9 @@ import {
   WorkspaceSlugSchema,
 } from '@omoikane/domain/workspace';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
-const decodeWorkspaceName = Schema.decodeUnknown(WorkspaceNameSchema);
-const decodeWorkspaceSlug = Schema.decodeUnknown(WorkspaceSlugSchema);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
+const decodeWorkspaceName = Schema.decodeUnknownEffect(WorkspaceNameSchema);
+const decodeWorkspaceSlug = Schema.decodeUnknownEffect(WorkspaceSlugSchema);
 
 export type WorkspaceDetailsField = 'name' | 'slug' | 'description';
 

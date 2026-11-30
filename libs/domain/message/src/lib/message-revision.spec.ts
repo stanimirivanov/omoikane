@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { MessageRevisionSchema } from './message-revision';
 
-const decode = Schema.decodeUnknown(MessageRevisionSchema);
+const decode = Schema.decodeUnknownEffect(MessageRevisionSchema);
 
 const validRevision = {
   id: '00000000-0000-4000-8000-000000000010',

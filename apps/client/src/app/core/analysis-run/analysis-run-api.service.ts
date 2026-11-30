@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import {
   AnalysisDecisionReviewSchema,
   AnalysisRunSchema,
@@ -70,7 +70,7 @@ const decodeResponse = (value: unknown) => {
           end: new Date(String(Reflect.get(timeRange, 'end') ?? '')),
         }
       : timeRange;
-  return Schema.decodeUnknownEither(AnalysisRunSchema)({
+  return Schema.decodeUnknownResult(AnalysisRunSchema)({
     id: Reflect.get(record, 'id'),
     workspaceId: Reflect.get(record, 'workspaceId'),
     channelId: Reflect.get(record, 'channelId'),
@@ -85,7 +85,7 @@ const decodeResponse = (value: unknown) => {
 
 const decodeReviewResponse = (value: unknown) => {
   const record = typeof value === 'object' && value !== null ? value : {};
-  return Schema.decodeUnknownEither(AnalysisDecisionReviewSchema)({
+  return Schema.decodeUnknownResult(AnalysisDecisionReviewSchema)({
     id: Reflect.get(record, 'id'),
     candidateId: Reflect.get(record, 'candidateId'),
     reviewerId: Reflect.get(record, 'reviewerId'),
@@ -104,7 +104,7 @@ export class AnalysisRunApiService {
     workspaceId: string,
     channelId: string,
     timeRange: AnalysisTimeRange
-  ): Promise<Either.Either<AnalysisRun, AnalysisRunApiError>> {
+  ): Promise<Result.Result<AnalysisRun, AnalysisRunApiError>> {
     return this.request('POST', workspaceId, undefined, {
       channelId,
       timeRange: {
@@ -117,7 +117,7 @@ export class AnalysisRunApiService {
   get(
     workspaceId: string,
     analysisRunId: string
-  ): Promise<Either.Either<AnalysisRun, AnalysisRunApiError>> {
+  ): Promise<Result.Result<AnalysisRun, AnalysisRunApiError>> {
     return this.request('GET', workspaceId, analysisRunId);
   }
 
@@ -127,10 +127,10 @@ export class AnalysisRunApiService {
     candidateId: AnalysisDecisionCandidateId,
     action: AnalysisDecisionReviewAction,
     reason: string | null
-  ): Promise<Either.Either<AnalysisDecisionReview, AnalysisRunApiError>> {
+  ): Promise<Result.Result<AnalysisDecisionReview, AnalysisRunApiError>> {
     const tokenResult = await this.authentication.currentAccessToken();
-    if (Either.isLeft(tokenResult)) {
-      return Either.left({ kind: 'authentication' });
+    if (Result.isFailure(tokenResult)) {
+      return Result.fail({ kind: 'authentication' });
     }
 
     let response: Response;
@@ -140,7 +140,7 @@ export class AnalysisRunApiService {
         {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${tokenResult.right}`,
+            Authorization: `Bearer ${tokenResult.success}`,
             'Content-Type': 'application/json',
             'X-Request-Id': crypto.randomUUID(),
           },
@@ -148,22 +148,22 @@ export class AnalysisRunApiService {
         }
       );
     } catch {
-      return Either.left({ kind: 'unavailable' });
+      return Result.fail({ kind: 'unavailable' });
     }
 
     if (!response.ok) {
-      return Either.left({ kind: this.errorKind(response.status) });
+      return Result.fail({ kind: this.errorKind(response.status) });
     }
 
     try {
-      return Either.mapLeft(
+      return Result.mapError(
         decodeReviewResponse(await response.json()),
         () => ({
           kind: 'unavailable' as const,
         })
       );
     } catch {
-      return Either.left({ kind: 'unavailable' });
+      return Result.fail({ kind: 'unavailable' });
     }
   }
 
@@ -184,10 +184,10 @@ export class AnalysisRunApiService {
     workspaceId: string,
     analysisRunId?: string,
     body?: Readonly<Record<string, unknown>>
-  ): Promise<Either.Either<AnalysisRun, AnalysisRunApiError>> {
+  ): Promise<Result.Result<AnalysisRun, AnalysisRunApiError>> {
     const tokenResult = await this.authentication.currentAccessToken();
-    if (Either.isLeft(tokenResult)) {
-      return Either.left({ kind: 'authentication' });
+    if (Result.isFailure(tokenResult)) {
+      return Result.fail({ kind: 'authentication' });
     }
 
     const suffix = analysisRunId === undefined ? '' : `/${analysisRunId}`;
@@ -198,7 +198,7 @@ export class AnalysisRunApiService {
         {
           method,
           headers: {
-            Authorization: `Bearer ${tokenResult.right}`,
+            Authorization: `Bearer ${tokenResult.success}`,
             'X-Request-Id': crypto.randomUUID(),
             ...(body === undefined
               ? {}
@@ -208,20 +208,20 @@ export class AnalysisRunApiService {
         }
       );
     } catch {
-      return Either.left({ kind: 'unavailable' });
+      return Result.fail({ kind: 'unavailable' });
     }
 
     if (!response.ok) {
-      return Either.left({
+      return Result.fail({
         kind: this.errorKind(response.status),
       });
     }
 
     try {
       const decoded = decodeResponse(await response.json());
-      return Either.mapLeft(decoded, () => ({ kind: 'unavailable' as const }));
+      return Result.mapError(decoded, () => ({ kind: 'unavailable' as const }));
     } catch {
-      return Either.left({ kind: 'unavailable' });
+      return Result.fail({ kind: 'unavailable' });
     }
   }
 }

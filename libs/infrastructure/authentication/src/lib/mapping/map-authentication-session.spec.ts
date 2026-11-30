@@ -1,4 +1,4 @@
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { mapAuthenticationSession } from './map-authentication-session';
 
@@ -19,11 +19,11 @@ describe('mapAuthenticationSession', () => {
       'restore-session'
     );
 
-    Either.match(result, {
-      onLeft: () => {
+    Result.match(result, {
+      onFailure: () => {
         throw new Error('Expected session mapping to succeed.');
       },
-      onRight: (session) => {
+      onSuccess: (session) => {
         expect(session).toEqual({
           userId: '00000000-0000-4000-8000-000000000001',
           email: 'owner@omoikane.local',
@@ -40,14 +40,14 @@ describe('mapAuthenticationSession', () => {
         'restore-session'
       );
 
-      Either.match(result, {
-        onLeft: (error) => {
+      Result.match(result, {
+        onFailure: (error) => {
           expect(error).toMatchObject({
             _tag: 'AuthenticationUnavailableError',
             operation: 'restore-session',
           });
         },
-        onRight: () => {
+        onSuccess: () => {
           throw new Error('Expected session mapping to fail.');
         },
       });
@@ -60,10 +60,10 @@ describe('mapAuthenticationSession', () => {
       'restore-session'
     );
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
 
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'AuthenticationUnavailableError',
         operation: 'restore-session',
       });
@@ -75,10 +75,10 @@ describe('mapAuthenticationSession', () => {
     (session) => {
       const result = mapAuthenticationSession(session, 'restore-session');
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
 
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'AuthenticationUnavailableError',
           operation: 'restore-session',
         });

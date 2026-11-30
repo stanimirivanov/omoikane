@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   WorkspaceRepositoryUnavailableError,
@@ -30,8 +30,12 @@ const restoredWorkspace = {
 };
 
 const configureStore = (
-  result = Either.right([workspace]),
-  restorationResult = Either.right(restoredWorkspace)
+  result: Awaited<
+    ReturnType<WorkspaceApplicationService['listArchivedWorkspaces']>
+  > = Result.succeed([workspace]),
+  restorationResult: Awaited<
+    ReturnType<WorkspaceApplicationService['restoreWorkspace']>
+  > = Result.succeed(restoredWorkspace)
 ) => {
   const listArchivedWorkspaces = vi.fn().mockResolvedValue(result);
   const restoreWorkspace = vi.fn().mockResolvedValue(restorationResult);
@@ -70,7 +74,7 @@ describe('ArchivedWorkspaceListStore', () => {
 
   it('presents a safe retryable read failure', async () => {
     const { store } = configureStore(
-      Either.left(new WorkspaceRepositoryUnavailableError({ cause: 'offline' }))
+      Result.fail(new WorkspaceRepositoryUnavailableError({ cause: 'offline' }))
     );
 
     await store.load();
@@ -113,8 +117,8 @@ describe('ArchivedWorkspaceListStore', () => {
 
   it('keeps the archived projection after a rejected restoration', async () => {
     const { store } = configureStore(
-      Either.right([workspace]),
-      Either.left(
+      Result.succeed([workspace]),
+      Result.fail(
         new WorkspaceRestoreNotAllowedError({ workspaceId: workspace.id })
       )
     );

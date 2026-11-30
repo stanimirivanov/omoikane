@@ -38,7 +38,7 @@ export const observeWorkspaceChannelUnreadCounts = (
 > =>
   Stream.unwrap(
     Effect.gen(function* () {
-      const { workspaceId } = yield* Schema.decodeUnknown(InputSchema)(
+      const { workspaceId } = yield* Schema.decodeUnknownEffect(InputSchema)(
         input
       ).pipe(
         Effect.mapError(

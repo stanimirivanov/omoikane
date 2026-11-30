@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MessageIdSchema } from './message-id';
 
 describe('MessageId', () => {
-  const decode = Schema.decodeUnknown(MessageIdSchema);
+  const decode = Schema.decodeUnknownEffect(MessageIdSchema);
 
   it('accepts a UUID', async () => {
     const id = '00000000-0000-4000-8000-000000000000';

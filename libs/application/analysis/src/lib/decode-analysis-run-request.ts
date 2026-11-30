@@ -18,16 +18,18 @@ import { InvalidAnalysisRunInputError } from './analysis-run-error';
 import type { AnalysisRunProcessingTraceContext } from './analysis-run-repository';
 
 const TraceparentSchema = Schema.String.pipe(
-  Schema.pattern(
-    /^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/u
+  Schema.check(
+    Schema.isPattern(
+      /^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/u
+    )
   )
 );
 
 const TracestateSchema = Schema.NullOr(
   Schema.String.pipe(
-    Schema.nonEmptyString(),
-    Schema.maxLength(512),
-    Schema.pattern(/^[^\r\n]*$/u)
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(512)),
+    Schema.check(Schema.isPattern(/^[^\r\n]*$/u))
   )
 );
 
@@ -58,7 +60,7 @@ export const readInputProperty = (input: unknown, key: string): unknown =>
     : undefined;
 
 const decodeField = <A, I>(
-  schema: Schema.Schema<A, I, never>,
+  schema: Schema.Codec<A, I>,
   value: unknown,
   field:
     | 'requestIdentity'
@@ -72,7 +74,7 @@ const decodeField = <A, I>(
     | 'traceContext'
     | 'dispatcherId'
 ): Effect.Effect<A, InvalidAnalysisRunInputError> =>
-  Schema.decodeUnknown(schema)(value).pipe(
+  Schema.decodeUnknownEffect(schema)(value).pipe(
     Effect.mapError(
       (cause) => new InvalidAnalysisRunInputError({ field, cause })
     )
@@ -144,9 +146,9 @@ export const decodeAnalysisDecisionReviewAction = (input: unknown) =>
 
 const AnalysisDecisionReviewReasonSchema = Schema.NullOr(
   Schema.String.pipe(
-    Schema.nonEmptyString(),
-    Schema.maxLength(500),
-    Schema.pattern(/^[^\r\n]+$/u)
+    Schema.check(Schema.isNonEmpty()),
+    Schema.check(Schema.isMaxLength(500)),
+    Schema.check(Schema.isPattern(/^[^\r\n]+$/u))
   )
 );
 
@@ -161,8 +163,8 @@ export const decodeAnalysisDecisionReviewReason = (input: unknown) => {
 };
 
 const DispatcherIdSchema = Schema.String.pipe(
-  Schema.maxLength(128),
-  Schema.pattern(/^(?=.*\S)[^\r\n]+$/u)
+  Schema.check(Schema.isMaxLength(128)),
+  Schema.check(Schema.isPattern(/^(?=.*\S)[^\r\n]+$/u))
 );
 
 export const decodeDispatcherId = (

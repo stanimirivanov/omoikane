@@ -1,4 +1,4 @@
-import { Effect, Either, Layer, Schema } from 'effect';
+import { Effect, Result, Layer, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ProfileRepositoryTag,
@@ -27,9 +27,9 @@ const makeProfileLayer = (result: Profile | null) => {
   const findActiveByUsername = vi.fn(() => Effect.succeed(result));
   const repository: ProfileRepository = {
     findActiveByUsername,
-    findCurrentById: () => Effect.dieMessage('Unexpected lookup'),
-    listCurrentByIds: () => Effect.dieMessage('Unexpected list'),
-    updateCurrent: () => Effect.dieMessage('Unexpected update'),
+    findCurrentById: () => Effect.die(new Error('Unexpected lookup')),
+    listCurrentByIds: () => Effect.die(new Error('Unexpected list')),
+    updateCurrent: () => Effect.die(new Error('Unexpected update')),
   };
 
   return {
@@ -79,13 +79,13 @@ describe('inviteWorkspaceMemberByUsername', () => {
         Effect.provide(
           Layer.merge(profileStub.layer, workspaceStub.repositoryLayer)
         ),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidWorkspaceInvitationCreationInputError',
         field,
       });
@@ -107,13 +107,13 @@ describe('inviteWorkspaceMemberByUsername', () => {
         Effect.provide(
           Layer.merge(profileStub.layer, workspaceStub.repositoryLayer)
         ),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspaceInvitationCandidateNotFoundError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspaceInvitationCandidateNotFoundError' },
     });
     expect(workspaceStub.inviteMember).not.toHaveBeenCalled();
   });
@@ -136,10 +136,10 @@ describe('inviteWorkspaceMemberByUsername', () => {
         Effect.provide(
           Layer.merge(profileStub.layer, workspaceStub.repositoryLayer)
         ),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

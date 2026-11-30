@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   makeFindCurrentProfileRepository,
@@ -35,13 +35,13 @@ describe('getCurrentProfile', () => {
     const result = await Effect.runPromise(
       getCurrentProfile(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidCurrentProfileInputError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidCurrentProfileInputError');
     }
     expect(findCurrentById).not.toHaveBeenCalled();
   });
@@ -54,13 +54,13 @@ describe('getCurrentProfile', () => {
     const result = await Effect.runPromise(
       getCurrentProfile({ userId: profileId }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'CurrentProfileNotFoundError',
         profileId,
       });

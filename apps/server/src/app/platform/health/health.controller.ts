@@ -5,7 +5,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { checkAccessTokenValidationAvailability } from '@omoikane/application/authentication';
 import { SERVER_CONFIG } from '../configuration/server-config.provider';
 import type { ServerConfig } from '../configuration/server-config';
@@ -42,13 +42,13 @@ export class HealthController {
   async readiness(
     @Req() request: TelemetryRequest
   ): Promise<ReadinessResponse> {
-    const result = await this.runtime.runRequestEither(
+    const result = await this.runtime.runRequestResult(
       request,
       'authentication.health',
       checkAccessTokenValidationAvailability
     );
 
-    if (Either.isLeft(result)) {
+    if (Result.isFailure(result)) {
       throw authenticationUnavailable();
     }
 

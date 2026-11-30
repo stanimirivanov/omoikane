@@ -1,4 +1,4 @@
-import { Effect, Either, Stream } from 'effect';
+import { Effect, Result, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { ChannelRepositoryUnavailableError } from '../repository';
 import { channel, makeChannelRepositoryLayer, workspaceId } from '../testing';
@@ -39,13 +39,13 @@ describe('observeWorkspaceChannels', () => {
       observeWorkspaceChannels({ workspaceId: 'not-a-workspace-id' }).pipe(
         Stream.runDrain,
         Effect.provide(makeChannelRepositoryLayer({ changesByWorkspace })),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBeInstanceOf(
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBeInstanceOf(
         InvalidWorkspaceChannelObservationInputError
       );
     }
@@ -65,13 +65,13 @@ describe('observeWorkspaceChannels', () => {
             changesByWorkspace: () => Stream.fail(failure),
           })
         ),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 });

@@ -47,12 +47,12 @@ describe('findMessageById', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(findMessageById(client, messageId))
+      Effect.result(findMessageById(client, messageId))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageNotFoundError',
       },
     });
@@ -70,12 +70,12 @@ describe('findMessageById', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(findMessageById(client, messageId))
+      Effect.result(findMessageById(client, messageId))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageAccessDeniedError',
       },
     });
@@ -93,12 +93,12 @@ describe('findMessageById', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(findMessageById(client, messageId))
+      Effect.result(findMessageById(client, messageId))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'InvalidMessageDataError',
       },
     });
@@ -108,12 +108,12 @@ describe('findMessageById', () => {
     const client = makeThrowingRpcClientStub(new TypeError('Failed to fetch'));
 
     const result = await Effect.runPromise(
-      Effect.either(findMessageById(client, messageId))
+      Effect.result(findMessageById(client, messageId))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageRepositoryUnavailableError',
       },
     });

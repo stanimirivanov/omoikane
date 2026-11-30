@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ProfileSchema } from './profile';
 
-const decodeProfile = Schema.decodeUnknownEither(ProfileSchema);
+const decodeProfile = Schema.decodeUnknownResult(ProfileSchema);
 
 describe('ProfileSchema', () => {
   it('accepts a current profile projection', () => {
@@ -14,7 +14,7 @@ describe('ProfileSchema', () => {
       status: 'active',
     });
 
-    expect(result._tag).toBe('Right');
+    expect(result._tag).toBe('Success');
   });
 
   it.each([
@@ -38,6 +38,6 @@ describe('ProfileSchema', () => {
       ...invalidField,
     });
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 });

@@ -115,7 +115,6 @@ export interface AuthenticationService {
  * A Tag identifies the required capability; it is not an implementation.
  * The outer runtime supplies an implementation through a Layer.
  */
-export const AuthenticationServiceTag =
-  Context.GenericTag<AuthenticationService>(
-    '@omoikane/application/authentication/AuthenticationService'
-  );
+export const AuthenticationServiceTag = Context.Service<AuthenticationService>(
+  '@omoikane/application/authentication/AuthenticationService'
+);

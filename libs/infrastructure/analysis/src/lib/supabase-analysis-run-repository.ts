@@ -113,7 +113,7 @@ const mapReviewResult = (
           occurredAt: new Date(String(Reflect.get(value, 'occurredAt'))),
         }
       : value;
-  return Schema.decodeUnknown(AnalysisDecisionReviewSchema)(mapped, {
+  return Schema.decodeUnknownEffect(AnalysisDecisionReviewSchema)(mapped, {
     onExcessProperty: 'error',
   }).pipe(
     Effect.mapError((cause) => new InvalidAnalysisRunDataError({ cause }))
@@ -166,7 +166,7 @@ const mapResult = (
     );
   }
 
-  return Schema.decodeUnknown(AnalysisRunSchema)({
+  return Schema.decodeUnknownEffect(AnalysisRunSchema)({
     id: row.analysis_run_id,
     workspaceId: row.workspace_id,
     channelId: row.channel_id,
@@ -219,7 +219,7 @@ const mapOutboxClaim = (
     return Effect.succeed(Option.none());
   }
 
-  return Schema.decodeUnknown(AnalysisRunOutboxClaimSchema)({
+  return Schema.decodeUnknownEffect(AnalysisRunOutboxClaimSchema)({
     eventId: row.analysis_run_outbox_event_id,
     claimToken: row.claim_token,
     traceContext: {
@@ -255,7 +255,7 @@ const mapJob = (
     );
   }
 
-  return Schema.decodeUnknown(AnalysisJobSchema)({
+  return Schema.decodeUnknownEffect(AnalysisJobSchema)({
     id: row.analysis_job_id,
     analysisRunId: row.analysis_run_id,
     workspaceId: row.workspace_id,
@@ -287,7 +287,7 @@ const mapJobExecution = (
     return Effect.succeed(Option.none());
   }
 
-  return Schema.decodeUnknown(AnalysisJobExecutionSchema)({
+  return Schema.decodeUnknownEffect(AnalysisJobExecutionSchema)({
     jobId: row.analysis_job_id,
     attemptId: row.analysis_job_attempt_id,
     analysisRunId: row.analysis_run_id,
@@ -369,14 +369,14 @@ const mapJobSources = (
   }
 
   return Effect.forEach(rows, (row) =>
-    Schema.decodeUnknown(AnalysisJobSourceSchema)({
+    Schema.decodeUnknownEffect(AnalysisJobSourceSchema)({
       messageId: row.message_id,
       messageRevisionId: row.message_version_id,
       authorUserId: row.author_user_id,
     })
   ).pipe(
     Effect.flatMap((sources) =>
-      Schema.decodeUnknown(AnalysisJobSourceSnapshotSchema)({
+      Schema.decodeUnknownEffect(AnalysisJobSourceSnapshotSchema)({
         sources,
         sourceTruncated,
       })
@@ -416,7 +416,7 @@ const mapCompletedJob = (
     );
   }
 
-  return Schema.decodeUnknown(AnalysisJobSchema)({
+  return Schema.decodeUnknownEffect(AnalysisJobSchema)({
     id: row.analysis_job_id,
     analysisRunId: row.analysis_run_id,
     workspaceId: row.workspace_id,
@@ -456,7 +456,7 @@ const mapFailedJob = (
   }
 
   const nextAvailableAt = row.next_available_at as string | null;
-  return Schema.decodeUnknown(AnalysisJobFailureCompletionSchema)({
+  return Schema.decodeUnknownEffect(AnalysisJobFailureCompletionSchema)({
     jobId: row.analysis_job_id,
     analysisRunId: row.analysis_run_id,
     attemptNumber: row.attempt_number,
@@ -513,7 +513,7 @@ export const makeSupabaseAnalysisRunRepository = (
                 cause: 'Manifest command failed.',
               })
             );
-          return Schema.decodeUnknown(AnalysisExecutionManifestSchema)(
+          return Schema.decodeUnknownEffect(AnalysisExecutionManifestSchema)(
             result.data,
             { onExcessProperty: 'error' }
           ).pipe(
@@ -704,7 +704,7 @@ export const makeSupabaseAnalysisRunRepository = (
                 cause: 'Snapshot content command failed.',
               })
             );
-          return Schema.decodeUnknown(DecisionExtractionInputSchema)(
+          return Schema.decodeUnknownEffect(DecisionExtractionInputSchema)(
             result.data,
             { onExcessProperty: 'error' }
           ).pipe(

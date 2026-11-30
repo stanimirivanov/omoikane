@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   type UpdateCurrentProfileError,
   type UpdateCurrentProfileInput,
@@ -89,8 +89,8 @@ export const CurrentProfileStore = signalStore(
                 return;
               }
 
-              Either.match(result, {
-                onLeft: () => {
+              Result.match(result, {
+                onFailure: () => {
                   patchState(store, {
                     profile: null,
                     loadStatus: 'failed',
@@ -100,7 +100,7 @@ export const CurrentProfileStore = signalStore(
                     },
                   });
                 },
-                onRight: (profile) => {
+                onSuccess: (profile) => {
                   patchState(store, {
                     profile,
                     loadStatus: 'loaded',
@@ -150,8 +150,8 @@ export const CurrentProfileStore = signalStore(
             return false;
           }
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 updateStatus: 'failed',
                 updateError: toProfileUpdateError(error),
@@ -159,7 +159,7 @@ export const CurrentProfileStore = signalStore(
 
               return false;
             },
-            onRight: (profile) => {
+            onSuccess: (profile) => {
               patchState(store, {
                 profile,
                 updateStatus: 'idle',

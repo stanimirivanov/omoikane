@@ -22,7 +22,7 @@ export const getCurrentProfile = (
   input: unknown
 ): Effect.Effect<Profile, GetCurrentProfileError, ProfileRepository> =>
   Effect.gen(function* () {
-    const { userId } = yield* Schema.decodeUnknown(
+    const { userId } = yield* Schema.decodeUnknownEffect(
       GetCurrentProfileInputSchema
     )(input).pipe(
       Effect.mapError(

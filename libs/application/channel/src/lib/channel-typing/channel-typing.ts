@@ -45,6 +45,6 @@ export interface ChannelTypingService {
 }
 
 /** Typed Effect service key for channel typing. */
-export const ChannelTypingServiceTag = Context.GenericTag<ChannelTypingService>(
+export const ChannelTypingServiceTag = Context.Service<ChannelTypingService>(
   '@omoikane/application/channel/ChannelTypingService'
 );

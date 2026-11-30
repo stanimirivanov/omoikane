@@ -11,7 +11,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   getAnalysisRun,
   reviewAnalysisDecisionCandidate,
@@ -92,7 +92,7 @@ export class AnalysisRunsController {
     if (traceContext === undefined) {
       throw invalidServerData();
     }
-    const result = await this.runtime.runRequestEither(
+    const result = await this.runtime.runRequestResult(
       request,
       'analysis_run.start',
       startAnalysisRun({
@@ -104,9 +104,9 @@ export class AnalysisRunsController {
       })
     );
 
-    return Either.match(result, {
-      onLeft: failHttp,
-      onRight: (run) => {
+    return Result.match(result, {
+      onFailure: failHttp,
+      onSuccess: (run) => {
         this.telemetry.annotateAnalysisRun(request, run.workspaceId, run.id);
         return new AnalysisRunResponse(run);
       },
@@ -126,7 +126,7 @@ export class AnalysisRunsController {
     @Param('workspaceId') workspaceId: string,
     @Param('analysisRunId') analysisRunId: string
   ): Promise<AnalysisRunResponse> {
-    const result = await this.runtime.runRequestEither(
+    const result = await this.runtime.runRequestResult(
       request,
       'analysis_run.get',
       getAnalysisRun({
@@ -136,9 +136,9 @@ export class AnalysisRunsController {
       })
     );
 
-    return Either.match(result, {
-      onLeft: failHttp,
-      onRight: (run) => {
+    return Result.match(result, {
+      onFailure: failHttp,
+      onSuccess: (run) => {
         this.telemetry.annotateAnalysisRun(request, run.workspaceId, run.id);
         return new AnalysisRunResponse(run);
       },
@@ -170,7 +170,7 @@ export class AnalysisRunsController {
     @Body('action') action: unknown,
     @Body('reason') reason: unknown
   ): Promise<AnalysisDecisionReviewResponse> {
-    const result = await this.runtime.runRequestEither(
+    const result = await this.runtime.runRequestResult(
       request,
       'analysis_run.review_candidate',
       reviewAnalysisDecisionCandidate({
@@ -183,9 +183,9 @@ export class AnalysisRunsController {
       })
     );
 
-    return Either.match(result, {
-      onLeft: failReviewHttp,
-      onRight: (review) => new AnalysisDecisionReviewResponse(review),
+    return Result.match(result, {
+      onFailure: failReviewHttp,
+      onSuccess: (review) => new AnalysisDecisionReviewResponse(review),
     });
   }
 }

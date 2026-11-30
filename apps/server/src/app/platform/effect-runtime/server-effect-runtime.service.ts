@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
-import * as EffectOtelTracer from '@effect/opentelemetry/Tracer';
-import { Effect, Either, Layer, ManagedRuntime } from 'effect';
+import * as EffectOtelTracer from '@effect/opentelemetry/OtelTracer';
+import { Effect, Result, Layer, ManagedRuntime } from 'effect';
 import type { AccessTokenValidator } from '@omoikane/application/authentication';
 import type { AnalysisRunRepository } from '@omoikane/application/analysis';
 import {
@@ -63,7 +63,7 @@ export class ServerEffectRuntime implements OnApplicationShutdown {
 
   /** Eagerly initializes the Layer graph before the server reports startup. */
   async initialize(): Promise<void> {
-    await this.managedRuntime.runtime();
+    await this.managedRuntime.context();
   }
 
   /** Executes an Effect whose requirements are supplied by the server Layer. */
@@ -76,28 +76,28 @@ export class ServerEffectRuntime implements OnApplicationShutdown {
   /**
    * Runs one request-owned workflow as a child of the explicit HTTP span.
    *
-   * Returning `Either` keeps expected failures typed at the transport boundary
+   * Returning `Result` keeps expected failures typed at the transport boundary
    * while allowing bounded operation metrics to distinguish success/failure.
    */
-  async runRequestEither<A, E>(
+  async runRequestResult<A, E>(
     request: TelemetryRequest,
     operation: ServerObservedOperation,
     program: Effect.Effect<A, E, AccessTokenValidator | AnalysisRunRepository>
-  ): Promise<Either.Either<A, E>> {
+  ): Promise<Result.Result<A, E>> {
     const parent = this.telemetry.requestSpanContext(request);
     const observed = program.pipe(
       Effect.withSpan(operation, { kind: 'internal' }),
       parent === undefined
         ? (effect) => effect
         : EffectOtelTracer.withSpanContext(parent),
-      Effect.either
+      Effect.result
     );
     const startedAt = performance.now();
     const result = await this.managedRuntime.runPromise(observed);
     this.telemetry.recordOperation(
       operation,
       performance.now() - startedAt,
-      Either.isLeft(result)
+      Result.isFailure(result)
     );
     return result;
   }

@@ -1,4 +1,4 @@
-import { Effect, Either, Layer, Schema } from 'effect';
+import { Effect, Result, Layer, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ProfileRepositoryTag,
@@ -36,10 +36,11 @@ const makeProfileLookupRepository = (
   const findActiveByUsername = vi.fn(implementation);
   const repository: ProfileRepository = {
     findActiveByUsername,
-    findCurrentById: () => Effect.dieMessage('Unexpected findCurrentById call'),
-    updateCurrent: () => Effect.dieMessage('Unexpected updateCurrent call'),
+    findCurrentById: () =>
+      Effect.die(new Error('Unexpected findCurrentById call')),
+    updateCurrent: () => Effect.die(new Error('Unexpected updateCurrent call')),
     listCurrentByIds: () =>
-      Effect.dieMessage('Unexpected listCurrentByIds call'),
+      Effect.die(new Error('Unexpected listCurrentByIds call')),
   };
 
   return {
@@ -112,13 +113,13 @@ describe('addWorkspaceMemberByUsername', () => {
     const result = await Effect.runPromise(
       addWorkspaceMemberByUsername(input).pipe(
         Effect.provide(layer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidWorkspaceMemberAdditionInputError',
         field,
       });
@@ -141,12 +142,12 @@ describe('addWorkspaceMemberByUsername', () => {
       addWorkspaceMemberByUsername({
         workspaceId: workspace.id,
         username: 'missing',
-      }).pipe(Effect.provide(layer), Effect.either)
+      }).pipe(Effect.provide(layer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'WorkspaceMemberCandidateNotFoundError',
         username: 'missing',
       });
@@ -171,10 +172,10 @@ describe('addWorkspaceMemberByUsername', () => {
       addWorkspaceMemberByUsername({
         workspaceId: workspace.id,
         username: 'candidate',
-      }).pipe(Effect.provide(layer), Effect.either)
+      }).pipe(Effect.provide(layer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
     expect(workspaceStub.addMember).not.toHaveBeenCalled();
   });
 
@@ -198,9 +199,9 @@ describe('addWorkspaceMemberByUsername', () => {
       addWorkspaceMemberByUsername({
         workspaceId: workspace.id,
         username: 'candidate',
-      }).pipe(Effect.provide(layer), Effect.either)
+      }).pipe(Effect.provide(layer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

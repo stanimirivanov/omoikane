@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import {
   createMessage,
   deleteMessage,
@@ -44,7 +44,7 @@ import { applicationRuntime } from '../effect/application-runtime';
  * Angular boundary for message application use cases.
  *
  * This service executes lazy application Effects through the shared managed
- * runtime. Expected application failures are returned as `Either` values, so
+ * runtime. Expected application failures are returned as `Result` values, so
  * presentation code never has to catch typed failures as unknown rejected
  * Promise reasons.
  */
@@ -55,79 +55,79 @@ export class MessageApplicationService {
   listWorkspaceChannelUnreadCounts(
     workspaceId: WorkspaceId
   ): Promise<
-    Either.Either<readonly ChannelUnreadCount[], MessageRepositoryError>
+    Result.Result<readonly ChannelUnreadCount[], MessageRepositoryError>
   > {
     return applicationRuntime.runPromise(
-      listWorkspaceChannelUnreadCounts(workspaceId).pipe(Effect.either)
+      listWorkspaceChannelUnreadCounts(workspaceId).pipe(Effect.result)
     );
   }
 
   markChannelRead(
     input: MarkChannelReadInput
-  ): Promise<Either.Either<void, MessageRepositoryError>> {
+  ): Promise<Result.Result<void, MessageRepositoryError>> {
     return applicationRuntime.runPromise(
-      markChannelRead(input).pipe(Effect.either)
+      markChannelRead(input).pipe(Effect.result)
     );
   }
 
   searchWorkspaceMessages(
     input: SearchWorkspaceMessagesInput
   ): Promise<
-    Either.Either<
+    Result.Result<
       readonly WorkspaceMessageSearchResult[],
       SearchWorkspaceMessagesError
     >
   > {
     return applicationRuntime.runPromise(
-      searchWorkspaceMessages(input).pipe(Effect.either)
+      searchWorkspaceMessages(input).pipe(Effect.result)
     );
   }
 
   getChannelMessage(
     input: GetChannelMessageInput
-  ): Promise<Either.Either<Message, MessageRepositoryError>> {
+  ): Promise<Result.Result<Message, MessageRepositoryError>> {
     return applicationRuntime.runPromise(
-      getChannelMessage(input).pipe(Effect.either)
+      getChannelMessage(input).pipe(Effect.result)
     );
   }
 
   listChannelMessages(
     input: ListChannelMessagesInput
-  ): Promise<Either.Either<MessagePage, ListChannelMessagesError>> {
+  ): Promise<Result.Result<MessagePage, ListChannelMessagesError>> {
     return applicationRuntime.runPromise(
-      listChannelMessages(input).pipe(Effect.either)
+      listChannelMessages(input).pipe(Effect.result)
     );
   }
 
   listMessageRevisions(
     input: ListMessageRevisionsInput
-  ): Promise<Either.Either<MessageRevisionPage, ListMessageRevisionsError>> {
+  ): Promise<Result.Result<MessageRevisionPage, ListMessageRevisionsError>> {
     return applicationRuntime.runPromise(
-      listMessageRevisions(input).pipe(Effect.either)
+      listMessageRevisions(input).pipe(Effect.result)
     );
   }
 
   createMessage(
     input: CreateMessageInput
-  ): Promise<Either.Either<Message, CreateMessageError>> {
+  ): Promise<Result.Result<Message, CreateMessageError>> {
     return applicationRuntime.runPromise(
-      createMessage(input).pipe(Effect.either)
+      createMessage(input).pipe(Effect.result)
     );
   }
 
   editMessage(
     input: EditMessageInput
-  ): Promise<Either.Either<Message, EditMessageError>> {
+  ): Promise<Result.Result<Message, EditMessageError>> {
     return applicationRuntime.runPromise(
-      editMessage(input).pipe(Effect.either)
+      editMessage(input).pipe(Effect.result)
     );
   }
 
   deleteMessage(
     input: DeleteMessageInput
-  ): Promise<Either.Either<Message, DeleteMessageError>> {
+  ): Promise<Result.Result<Message, DeleteMessageError>> {
     return applicationRuntime.runPromise(
-      deleteMessage(input).pipe(Effect.either)
+      deleteMessage(input).pipe(Effect.result)
     );
   }
 
@@ -148,7 +148,7 @@ export class MessageApplicationService {
           onChange(change);
         })
       ),
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           onError(error);
         })
@@ -179,7 +179,7 @@ export class MessageApplicationService {
           onCounts(counts);
         })
       ),
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           onError(error);
         })

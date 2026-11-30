@@ -7,8 +7,10 @@ import {
   type Workspace,
 } from '@omoikane/domain/workspace';
 
-const decodeWorkspace = Schema.decodeUnknown(WorkspaceSchema);
-const decodeArchivedWorkspace = Schema.decodeUnknown(ArchivedWorkspaceSchema);
+const decodeWorkspace = Schema.decodeUnknownEffect(WorkspaceSchema);
+const decodeArchivedWorkspace = Schema.decodeUnknownEffect(
+  ArchivedWorkspaceSchema
+);
 
 /**
  * Narrow external workspace projection shared by query and command adapters.

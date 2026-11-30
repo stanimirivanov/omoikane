@@ -1,4 +1,4 @@
-import { Chunk, Effect, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   authenticatedSessionChange,
@@ -19,10 +19,10 @@ describe('observeSessionChanges', () => {
     });
 
     const result = await Effect.runPromise(
-      observeSessionChanges.pipe(Stream.provideLayer(layer), Stream.runCollect)
+      observeSessionChanges.pipe(Stream.provide(layer), Stream.runCollect)
     );
 
-    expect(Chunk.toReadonlyArray(result)).toEqual([
+    expect(result).toEqual([
       authenticatedSessionChange,
       passwordRecoverySessionChange,
       signedOutSessionChange,

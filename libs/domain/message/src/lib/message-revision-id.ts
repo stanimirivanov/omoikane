@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 // prettier-ignore
-export const MessageRevisionIdSchema = Schema.UUID.pipe(
+export const MessageRevisionIdSchema = Schema.String.check(Schema.isUUID()).pipe(
   Schema.brand('MessageRevisionId'),
 );
 

@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   currentProfileRow,
@@ -63,12 +63,12 @@ describe('findActiveProfileByUsername', () => {
     });
 
     const result = await Effect.runPromise(
-      findActiveProfileByUsername(stub.client, 'owner').pipe(Effect.either)
+      findActiveProfileByUsername(stub.client, 'owner').pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ProfileRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ProfileRepositoryUnavailableError');
     }
   });
 
@@ -79,12 +79,12 @@ describe('findActiveProfileByUsername', () => {
     });
 
     const result = await Effect.runPromise(
-      findActiveProfileByUsername(stub.client, 'owner').pipe(Effect.either)
+      findActiveProfileByUsername(stub.client, 'owner').pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidProfileDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidProfileDataError');
     }
   });
 });

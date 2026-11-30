@@ -46,11 +46,11 @@ describe('listPendingWorkspaceInvitations', () => {
     });
 
     const result = await Effect.runPromise(
-      listPendingWorkspaceInvitations(stub.client).pipe(Effect.either)
+      listPendingWorkspaceInvitations(stub.client).pipe(Effect.result)
     );
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationDataError' },
     });
   });
 
@@ -61,11 +61,11 @@ describe('listPendingWorkspaceInvitations', () => {
     });
 
     const result = await Effect.runPromise(
-      listPendingWorkspaceInvitations(stub.client).pipe(Effect.either)
+      listPendingWorkspaceInvitations(stub.client).pipe(Effect.result)
     );
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspaceRepositoryUnavailableError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspaceRepositoryUnavailableError' },
     });
   });
 });

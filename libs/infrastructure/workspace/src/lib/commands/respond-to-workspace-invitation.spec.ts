@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceInvitationIdSchema } from '@omoikane/domain/workspace';
 import {
@@ -55,12 +55,12 @@ describe('workspace invitation responses', () => {
     });
 
     const result = await Effect.runPromise(
-      acceptWorkspaceInvitation(stub.client, invitationId).pipe(Effect.either)
+      acceptWorkspaceInvitation(stub.client, invitationId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe(
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe(
         'WorkspaceInvitationResponseNotAllowedError'
       );
     }
@@ -76,12 +76,12 @@ describe('workspace invitation responses', () => {
     });
 
     const result = await Effect.runPromise(
-      declineWorkspaceInvitation(stub.client, invitationId).pipe(Effect.either)
+      declineWorkspaceInvitation(stub.client, invitationId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe(
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe(
         'WorkspaceInvitationResponseNotAllowedError'
       );
     }

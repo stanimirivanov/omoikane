@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   validateAccessToken,
   type AccessTokenValidationError,
@@ -63,15 +63,15 @@ export class AccessTokenGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<RequestWithIdentity>();
     const token = bearerToken(request.headers['authorization']);
-    const result = await this.runtime.runRequestEither(
+    const result = await this.runtime.runRequestResult(
       request,
       'authentication.validate',
       validateAccessToken(token)
     );
 
-    const identity = Either.match(result, {
-      onLeft: mapValidationFailure,
-      onRight: (value) => value,
+    const identity = Result.match(result, {
+      onFailure: mapValidationFailure,
+      onSuccess: (value) => value,
     });
 
     attachRequestIdentity(request, identity);

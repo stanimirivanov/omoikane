@@ -78,7 +78,7 @@
     "@angular/material": "22.0.4",
     "@angular/platform-browser": "~22.0.4",
     "@angular/router": "~22.0.4",
-    "@effect/opentelemetry": "^0.64.0",
+    "@effect/opentelemetry": "^4.1.7",
     "@fastify/static": "9.3.0",
     "@lucide/angular": "1.29.0",
     "@nestjs/common": "11.1.28",
@@ -96,7 +96,7 @@
     "@opentelemetry/sdk-trace-node": "^2.10.0",
     "@opentelemetry/semantic-conventions": "^1.43.0",
     "@supabase/supabase-js": "^2.110.8",
-    "effect": "^3.22.1",
+    "effect": "^4.1.7",
     "reflect-metadata": "0.2.2",
     "rxjs": "^7.8.0"
   },

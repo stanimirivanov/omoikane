@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStoreFeature,
@@ -54,14 +54,14 @@ export const withChannelMessagesLoading = () =>
             return;
           }
 
-          Either.match(result, {
-            onLeft: (error) => {
+          Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 loadStatus: 'failed',
                 error: toChannelMessagesError(error),
               });
             },
-            onRight: (page) => {
+            onSuccess: (page) => {
               patchState(store, {
                 messages: page.messages,
                 nextCursor: page.nextCursor,
@@ -72,11 +72,11 @@ export const withChannelMessagesLoading = () =>
             },
           });
 
-          if (Either.isRight(result)) {
+          if (Result.isSuccess(result)) {
             store.startRealtime(channelId);
 
             await store.enrichAuthors(
-              result.right.messages,
+              result.success.messages,
               channelId,
               generation
             );
@@ -199,14 +199,14 @@ export const withChannelMessagesLoading = () =>
               return;
             }
 
-            Either.match(result, {
-              onLeft: (error) => {
+            Result.match(result, {
+              onFailure: (error) => {
                 patchState(store, {
                   olderMessagesStatus: 'failed',
                   error: toChannelMessagesError(error),
                 });
               },
-              onRight: (page) => {
+              onSuccess: (page) => {
                 patchState(store, {
                   messages: appendUniqueMessages(
                     store.messages(),
@@ -218,9 +218,9 @@ export const withChannelMessagesLoading = () =>
               },
             });
 
-            if (Either.isRight(result)) {
+            if (Result.isSuccess(result)) {
               await store.enrichAuthors(
-                result.right.messages,
+                result.success.messages,
                 channelId,
                 generation
               );

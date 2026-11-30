@@ -13,9 +13,9 @@ import {
   type CreateChannelError,
 } from './create-channel-error';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
-const decodeWorkspaceId = Schema.decodeUnknown(WorkspaceIdSchema);
-const decodeChannelSlug = Schema.decodeUnknown(ChannelSlugSchema);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
+const decodeWorkspaceId = Schema.decodeUnknownEffect(WorkspaceIdSchema);
+const decodeChannelSlug = Schema.decodeUnknownEffect(ChannelSlugSchema);
 
 const readInputField = (
   input: unknown,

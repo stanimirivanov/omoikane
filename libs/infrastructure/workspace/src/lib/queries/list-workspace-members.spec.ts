@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   WORKSPACE_MEMBER_PAGE_SIZE,
@@ -87,12 +87,12 @@ describe('listWorkspaceMembers', () => {
     });
 
     const result = await Effect.runPromise(
-      listWorkspaceMembers(stub.client, query).pipe(Effect.either)
+      listWorkspaceMembers(stub.client, query).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 });

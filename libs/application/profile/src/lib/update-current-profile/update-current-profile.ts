@@ -15,10 +15,10 @@ import {
   type UpdateCurrentProfileError,
 } from './update-current-profile-error';
 
-const DisplayNameSchema = Schema.Trim.pipe(Schema.nonEmptyString());
-const decodeDisplayName = Schema.decodeUnknown(DisplayNameSchema);
-const decodeTrimmedString = Schema.decodeUnknown(Schema.Trim);
-const decodeAvatarUrlValue = Schema.decodeUnknown(AvatarUrlSchema);
+const DisplayNameSchema = Schema.Trim.pipe(Schema.check(Schema.isNonEmpty()));
+const decodeDisplayName = Schema.decodeUnknownEffect(DisplayNameSchema);
+const decodeTrimmedString = Schema.decodeUnknownEffect(Schema.Trim);
+const decodeAvatarUrlValue = Schema.decodeUnknownEffect(AvatarUrlSchema);
 
 const readInputField = (input: unknown, field: ProfileUpdateField): unknown =>
   typeof input === 'object' && input !== null

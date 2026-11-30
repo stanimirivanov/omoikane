@@ -21,7 +21,7 @@ describe('toMessageRevision', () => {
 
   it('rejects an invalid timestamp', async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         toMessageRevision({
           ...messageRevisionRow,
           created_at: 'not-a-timestamp',
@@ -30,8 +30,8 @@ describe('toMessageRevision', () => {
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'MessageRowMappingError' },
+      _tag: 'Failure',
+      failure: { _tag: 'MessageRowMappingError' },
     });
   });
 });

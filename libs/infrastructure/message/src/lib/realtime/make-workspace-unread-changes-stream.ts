@@ -1,4 +1,4 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Cause, Queue, Effect, Schema, Stream } from 'effect';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { MessageRepositoryUnavailableError } from '@omoikane/application/message';
 import { ProfileIdSchema, type ProfileId } from '@omoikane/domain/profile';
@@ -40,7 +40,7 @@ export const makeWorkspaceUnreadChangesStream = (
           );
         }
 
-        return Schema.decodeUnknown(ProfileIdSchema)(data.user?.id).pipe(
+        return Schema.decodeUnknownEffect(ProfileIdSchema)(data.user?.id).pipe(
           Effect.mapError(
             (cause) =>
               new MessageRepositoryUnavailableError({
@@ -51,8 +51,8 @@ export const makeWorkspaceUnreadChangesStream = (
         );
       }),
       Effect.map((profileId) =>
-        Stream.asyncPush<void, MessageRepositoryUnavailableError>(
-          (emit) =>
+        Stream.callback<void, MessageRepositoryUnavailableError>(
+          (queue) =>
             Effect.acquireRelease(
               Effect.sync(() => {
                 let releasing = false;
@@ -66,13 +66,13 @@ export const makeWorkspaceUnreadChangesStream = (
                   client
                     .channel(topic, { config: { private: true } })
                     .on('broadcast', { event: 'changed' }, () => {
-                      emit.single(undefined);
+                      Queue.offerUnsafe(queue, undefined);
                     })
                     .subscribe((status, error) => {
                       if (status === 'SUBSCRIBED') {
                         readyTopics.add(topic);
                         if (readyTopics.size === topics.length) {
-                          emit.single(undefined);
+                          Queue.offerUnsafe(queue, undefined);
                         }
                         return;
                       }
@@ -83,15 +83,18 @@ export const makeWorkspaceUnreadChangesStream = (
                         (status === 'CLOSED' && !releasing);
 
                       if (failed) {
-                        emit.fail(
-                          new MessageRepositoryUnavailableError({
-                            operation: 'read',
-                            cause:
-                              error ??
-                              new Error(
-                                `Realtime channel changed to ${status}.`
-                              ),
-                          })
+                        Queue.failCauseUnsafe(
+                          queue,
+                          Cause.fail(
+                            new MessageRepositoryUnavailableError({
+                              operation: 'read',
+                              cause:
+                                error ??
+                                new Error(
+                                  `Realtime channel changed to ${status}.`
+                                ),
+                            })
+                          )
                         );
                       }
                     })

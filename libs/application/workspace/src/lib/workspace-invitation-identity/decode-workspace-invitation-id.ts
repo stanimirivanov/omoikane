@@ -4,7 +4,7 @@ import {
   type WorkspaceInvitationId,
 } from '@omoikane/domain/workspace';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 /**
  * Normalizes a raw invitation identifier shared by recipient responses.
@@ -20,7 +20,7 @@ export const decodeWorkspaceInvitationId = <Failure>(
 
   return decodeString(value).pipe(
     Effect.map((invitationId) => invitationId.trim()),
-    Effect.flatMap(Schema.decodeUnknown(WorkspaceInvitationIdSchema)),
+    Effect.flatMap(Schema.decodeUnknownEffect(WorkspaceInvitationIdSchema)),
     Effect.mapError(invalid)
   );
 };

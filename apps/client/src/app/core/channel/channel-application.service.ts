@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import {
   archiveChannel,
   createChannel,
@@ -42,7 +42,7 @@ export interface ChannelTypingController {
 /**
  * Angular execution boundary for channel application programs.
  *
- * Expected repository failures are exposed as `Either` values, so feature
+ * Expected repository failures are exposed as `Result` values, so feature
  * state can handle them without converting them into rejected Promises.
  */
 @Injectable({
@@ -84,7 +84,7 @@ export class ChannelApplicationService {
         );
       })
     ).pipe(
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           settleReady(null);
           onError(error);
@@ -98,14 +98,14 @@ export class ChannelApplicationService {
         const connection = await ready;
         if (connection === null) return false;
         const result = await applicationRuntime.runPromise(
-          connection.setTyping(isTyping).pipe(Effect.either)
+          connection.setTyping(isTyping).pipe(Effect.result)
         );
-        return Either.match(result, {
-          onLeft: (error) => {
+        return Result.match(result, {
+          onFailure: (error) => {
             onError(error);
             return false;
           },
-          onRight: () => true,
+          onSuccess: () => true,
         });
       },
       close: () => {
@@ -119,9 +119,9 @@ export class ChannelApplicationService {
    */
   archiveChannel(
     input: ArchiveChannelInput
-  ): Promise<Either.Either<void, ArchiveChannelError>> {
+  ): Promise<Result.Result<void, ArchiveChannelError>> {
     return applicationRuntime.runPromise(
-      archiveChannel(input).pipe(Effect.either)
+      archiveChannel(input).pipe(Effect.result)
     );
   }
 
@@ -130,9 +130,9 @@ export class ChannelApplicationService {
    */
   listWorkspaceChannels(
     workspaceId: WorkspaceId
-  ): Promise<Either.Either<readonly Channel[], ChannelRepositoryReadError>> {
+  ): Promise<Result.Result<readonly Channel[], ChannelRepositoryReadError>> {
     return applicationRuntime.runPromise(
-      listWorkspaceChannels(workspaceId).pipe(Effect.either)
+      listWorkspaceChannels(workspaceId).pipe(Effect.result)
     );
   }
 
@@ -140,19 +140,19 @@ export class ChannelApplicationService {
   listArchivedWorkspaceChannels(
     workspaceId: WorkspaceId
   ): Promise<
-    Either.Either<readonly ArchivedChannel[], ChannelRepositoryReadError>
+    Result.Result<readonly ArchivedChannel[], ChannelRepositoryReadError>
   > {
     return applicationRuntime.runPromise(
-      listArchivedWorkspaceChannels(workspaceId).pipe(Effect.either)
+      listArchivedWorkspaceChannels(workspaceId).pipe(Effect.result)
     );
   }
 
   /** Restores one archived channel through authenticated owner authority. */
   restoreChannel(
     input: RestoreChannelInput
-  ): Promise<Either.Either<Channel, RestoreChannelError>> {
+  ): Promise<Result.Result<Channel, RestoreChannelError>> {
     return applicationRuntime.runPromise(
-      restoreChannel(input).pipe(Effect.either)
+      restoreChannel(input).pipe(Effect.result)
     );
   }
 
@@ -173,7 +173,7 @@ export class ChannelApplicationService {
           onChannels(channels);
         })
       ),
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           onError(error);
         })
@@ -191,9 +191,9 @@ export class ChannelApplicationService {
    */
   createChannel(
     input: CreateChannelInput
-  ): Promise<Either.Either<Channel, CreateChannelError>> {
+  ): Promise<Result.Result<Channel, CreateChannelError>> {
     return applicationRuntime.runPromise(
-      createChannel(input).pipe(Effect.either)
+      createChannel(input).pipe(Effect.result)
     );
   }
 
@@ -202,9 +202,9 @@ export class ChannelApplicationService {
    */
   updateChannel(
     input: UpdateChannelInput
-  ): Promise<Either.Either<UpdatedChannelDetails, UpdateChannelError>> {
+  ): Promise<Result.Result<UpdatedChannelDetails, UpdateChannelError>> {
     return applicationRuntime.runPromise(
-      updateChannel(input).pipe(Effect.either)
+      updateChannel(input).pipe(Effect.result)
     );
   }
 }

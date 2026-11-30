@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
 import { currentProfileRow, makeProfileQueryClientStub } from '../testing';
@@ -51,12 +51,12 @@ describe('findCurrentProfile', () => {
     });
 
     const result = await Effect.runPromise(
-      findCurrentProfile(stub.client, profileId).pipe(Effect.either)
+      findCurrentProfile(stub.client, profileId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ProfileRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ProfileRepositoryUnavailableError');
     }
   });
 });

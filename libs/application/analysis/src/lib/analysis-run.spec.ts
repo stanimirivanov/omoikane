@@ -447,12 +447,12 @@ describe('Analysis Run use cases', () => {
         channelId: null,
         timeRange: null,
         traceContext: null,
-      }).pipe(Effect.provide(layer(testRepository)), Effect.either)
+      }).pipe(Effect.provide(layer(testRepository)), Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidAnalysisRunInputError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidAnalysisRunInputError' },
     });
     expect(start).not.toHaveBeenCalled();
   });
@@ -470,12 +470,12 @@ describe('Analysis Run use cases', () => {
           traceparent: 'not-a-traceparent',
           tracestate: null,
         },
-      }).pipe(Effect.provide(layer(testRepository)), Effect.either)
+      }).pipe(Effect.provide(layer(testRepository)), Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'InvalidAnalysisRunInputError',
         field: 'traceContext',
       },
@@ -491,12 +491,12 @@ describe('Analysis Run use cases', () => {
         workspaceId: run.workspaceId,
         timeRange: timeRangeInput,
         traceContext,
-      }).pipe(Effect.provide(layer(repository({ start }))), Effect.either)
+      }).pipe(Effect.provide(layer(repository({ start }))), Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidAnalysisRunInputError', field: 'channelId' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidAnalysisRunInputError', field: 'channelId' },
     });
     expect(start).not.toHaveBeenCalled();
   });
@@ -527,12 +527,12 @@ describe('Analysis Run use cases', () => {
           channelId: run.channelId,
           timeRange,
           traceContext,
-        }).pipe(Effect.provide(layer(repository({ start }))), Effect.either)
+        }).pipe(Effect.provide(layer(repository({ start }))), Effect.result)
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: { _tag: 'InvalidAnalysisRunInputError', field: 'timeRange' },
+        _tag: 'Failure',
+        failure: { _tag: 'InvalidAnalysisRunInputError', field: 'timeRange' },
       });
       expect(start).not.toHaveBeenCalled();
     }
@@ -667,13 +667,13 @@ describe('Analysis Run use cases', () => {
     const result = await Effect.runPromise(
       dispatchNextAnalysisRun({ dispatcherId: '   ' }).pipe(
         Effect.provide(layer(repository({ claimNextOutboxEvent }))),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidAnalysisRunInputError', field: 'dispatcherId' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidAnalysisRunInputError', field: 'dispatcherId' },
     });
     expect(claimNextOutboxEvent).not.toHaveBeenCalled();
   });

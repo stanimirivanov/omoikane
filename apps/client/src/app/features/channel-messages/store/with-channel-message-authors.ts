@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStoreFeature,
@@ -61,7 +61,7 @@ export const withChannelMessageAuthors = () =>
           if (
             store.channelId() !== channelId ||
             store.requestGeneration() !== generation ||
-            Either.isLeft(result)
+            Result.isFailure(result)
           ) {
             return;
           }
@@ -70,7 +70,7 @@ export const withChannelMessageAuthors = () =>
             store.authorProfiles().map((profile) => [profile.id, profile])
           );
 
-          for (const profile of result.right) {
+          for (const profile of result.success) {
             profilesById.set(profile.id, profile);
           }
 

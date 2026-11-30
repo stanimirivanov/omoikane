@@ -5,7 +5,7 @@ import {
   type WorkspaceMember,
 } from '@omoikane/domain/workspace';
 
-const decodeWorkspaceMember = Schema.decodeUnknown(WorkspaceMemberSchema);
+const decodeWorkspaceMember = Schema.decodeUnknownEffect(WorkspaceMemberSchema);
 
 /**
  * Narrow generated-view projection required by the membership domain mapper.

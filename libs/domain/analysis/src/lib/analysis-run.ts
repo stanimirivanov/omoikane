@@ -6,16 +6,16 @@ import { AnalysisResultSchema } from './analysis-result';
 import { AnalysisTimeRangeSchema } from './analysis-time-range';
 import { AnalysisRunIdSchema } from './analysis-run-id';
 
-export const AnalysisRunStatusSchema = Schema.Literal(
+export const AnalysisRunStatusSchema = Schema.Literals([
   'created',
   'queued',
   'running',
   'succeeded',
-  'failed'
-);
+  'failed',
+]);
 
 export const AnalysisRunFailureCategorySchema = Schema.String.pipe(
-  Schema.pattern(/^[a-z0-9._-]{1,64}$/u)
+  Schema.check(Schema.isPattern(/^[a-z0-9._-]{1,64}$/u))
 );
 
 /**
@@ -33,27 +33,30 @@ export const AnalysisRunSchema = Schema.Struct({
   status: AnalysisRunStatusSchema,
   failureCategory: Schema.NullOr(AnalysisRunFailureCategorySchema),
   result: Schema.NullOr(AnalysisResultSchema),
-  createdAt: Schema.DateFromSelf,
+  createdAt: Schema.Date,
 }).pipe(
-  Schema.filter(
-    (run) =>
-      run.status === 'failed'
-        ? run.failureCategory !== null
-        : run.failureCategory === null,
-    {
-      message: () =>
-        'Only a failed Analysis Run may expose a failure category.',
-    }
+  Schema.check(
+    Schema.makeFilter(
+      (run) =>
+        run.status === 'failed'
+          ? run.failureCategory !== null
+          : run.failureCategory === null,
+      {
+        message: 'Only a failed Analysis Run may expose a failure category.',
+      }
+    )
   ),
-  Schema.filter(
-    (run) =>
-      run.status === 'succeeded'
-        ? run.result !== null && run.result.analysisRunId === run.id
-        : run.result === null,
-    {
-      message: () =>
-        'Exactly succeeded Analysis Runs must carry their immutable result.',
-    }
+  Schema.check(
+    Schema.makeFilter(
+      (run) =>
+        run.status === 'succeeded'
+          ? run.result !== null && run.result.analysisRunId === run.id
+          : run.result === null,
+      {
+        message:
+          'Exactly succeeded Analysis Runs must carry their immutable result.',
+      }
+    )
   )
 );
 

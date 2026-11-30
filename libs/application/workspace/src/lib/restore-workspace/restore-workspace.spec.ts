@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   WorkspaceRepositoryUnavailableError,
@@ -39,13 +39,13 @@ describe('restoreWorkspace', () => {
     const result = await Effect.runPromise(
       restoreWorkspace(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceRestoreInputError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceRestoreInputError');
     }
     expect(restore).not.toHaveBeenCalled();
   });
@@ -61,10 +61,10 @@ describe('restoreWorkspace', () => {
     const result = await Effect.runPromise(
       restoreWorkspace({ workspaceId: workspace.id }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

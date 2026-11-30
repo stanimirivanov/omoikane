@@ -1,4 +1,4 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Cause, Queue, Effect, Schema, Stream } from 'effect';
 import { ProfileIdSchema, type ProfileId } from '@omoikane/domain/profile';
 import { WorkspaceRepositoryUnavailableError } from '@omoikane/application/workspace';
 import type { SupabaseWorkspaceClient } from '../supabase-workspace-client';
@@ -31,15 +31,15 @@ export const makeWorkspaceAccessChangesStream = (
           );
         }
 
-        return Schema.decodeUnknown(ProfileIdSchema)(data.user?.id).pipe(
+        return Schema.decodeUnknownEffect(ProfileIdSchema)(data.user?.id).pipe(
           Effect.mapError(
             (cause) => new WorkspaceRepositoryUnavailableError({ cause })
           )
         );
       }),
       Effect.map((userId) =>
-        Stream.asyncPush<void, WorkspaceRepositoryUnavailableError>(
-          (emit) =>
+        Stream.callback<void, WorkspaceRepositoryUnavailableError>(
+          (queue) =>
             Effect.acquireRelease(
               Effect.sync(() => {
                 let releasing = false;
@@ -50,12 +50,12 @@ export const makeWorkspaceAccessChangesStream = (
                     config: { private: true },
                   })
                   .on('broadcast', { event: 'changed' }, () => {
-                    emit.single(undefined);
+                    Queue.offerUnsafe(queue, undefined);
                   })
                   .subscribe((status, error) => {
                     if (status === 'SUBSCRIBED' && !ready) {
                       ready = true;
-                      emit.single(undefined);
+                      Queue.offerUnsafe(queue, undefined);
                       return;
                     }
 
@@ -65,12 +65,17 @@ export const makeWorkspaceAccessChangesStream = (
                       (status === 'CLOSED' && !releasing);
 
                     if (failed) {
-                      emit.fail(
-                        new WorkspaceRepositoryUnavailableError({
-                          cause:
-                            error ??
-                            new Error(`Realtime channel changed to ${status}.`),
-                        })
+                      Queue.failCauseUnsafe(
+                        queue,
+                        Cause.fail(
+                          new WorkspaceRepositoryUnavailableError({
+                            cause:
+                              error ??
+                              new Error(
+                                `Realtime channel changed to ${status}.`
+                              ),
+                          })
+                        )
                       );
                     }
                   });

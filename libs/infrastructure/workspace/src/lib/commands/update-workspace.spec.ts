@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { UpdateWorkspaceCommand } from '@omoikane/application/workspace';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
@@ -83,12 +83,12 @@ describe('updateWorkspace', () => {
     const stub = makeWorkspaceCommandClientStub({ data: null, error });
 
     const result = await Effect.runPromise(
-      updateWorkspace(stub.client, command).pipe(Effect.either)
+      updateWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'WorkspaceUpdateNotAllowedError',
         workspaceId: command.workspaceId,
       });
@@ -107,12 +107,12 @@ describe('updateWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      updateWorkspace(stub.client, command).pipe(Effect.either)
+      updateWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'WorkspaceSlugUnavailableError',
         slug: command.slug,
       });
@@ -126,12 +126,12 @@ describe('updateWorkspace', () => {
     });
 
     const result = await Effect.runPromise(
-      updateWorkspace(stub.client, command).pipe(Effect.either)
+      updateWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 
@@ -149,12 +149,12 @@ describe('updateWorkspace', () => {
     const stub = makeWorkspaceCommandClientStub({ data, error: null });
 
     const result = await Effect.runPromise(
-      updateWorkspace(stub.client, command).pipe(Effect.either)
+      updateWorkspace(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceDataError');
     }
   });
 });

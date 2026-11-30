@@ -1,4 +1,4 @@
-import { Effect, Either, Schema, Stream } from 'effect';
+import { Cause, Queue, Effect, Result, Schema, Stream } from 'effect';
 import { WorkspacePresenceUnavailableError } from '@omoikane/application/workspace';
 import { ProfileIdSchema, type ProfileId } from '@omoikane/domain/profile';
 import type { WorkspaceId } from '@omoikane/domain/workspace';
@@ -33,18 +33,18 @@ export const makeWorkspacePresenceStream = (
           );
         }
 
-        return Schema.decodeUnknown(ProfileIdSchema)(data.user?.id).pipe(
+        return Schema.decodeUnknownEffect(ProfileIdSchema)(data.user?.id).pipe(
           Effect.mapError(
             (cause) => new WorkspacePresenceUnavailableError({ cause })
           )
         );
       }),
       Effect.map((profileId) =>
-        Stream.asyncPush<
+        Stream.callback<
           readonly ProfileId[],
           WorkspacePresenceUnavailableError
         >(
-          (emit) =>
+          (queue) =>
             Effect.acquireRelease(
               Effect.sync(() => {
                 let releasing = false;
@@ -57,16 +57,16 @@ export const makeWorkspacePresenceStream = (
                     },
                   })
                   .on('presence', { event: 'sync' }, () => {
-                    Either.match(
+                    Result.match(
                       mapWorkspacePresenceState(
                         realtimeChannel.presenceState()
                       ),
                       {
-                        onLeft: (failure) => {
-                          emit.fail(failure);
+                        onFailure: (failure) => {
+                          Queue.failCauseUnsafe(queue, Cause.fail(failure));
                         },
-                        onRight: (profileIds) => {
-                          emit.single(profileIds);
+                        onSuccess: (profileIds) => {
+                          Queue.offerUnsafe(queue, profileIds);
                         },
                       }
                     );
@@ -77,19 +77,25 @@ export const makeWorkspacePresenceStream = (
                         .track({ onlineAt: new Date().toISOString() })
                         .then((trackStatus) => {
                           if (!releasing && trackStatus !== 'ok') {
-                            emit.fail(
-                              new WorkspacePresenceUnavailableError({
-                                cause: new Error(
-                                  `Presence tracking returned ${trackStatus}.`
-                                ),
-                              })
+                            Queue.failCauseUnsafe(
+                              queue,
+                              Cause.fail(
+                                new WorkspacePresenceUnavailableError({
+                                  cause: new Error(
+                                    `Presence tracking returned ${trackStatus}.`
+                                  ),
+                                })
+                              )
                             );
                           }
                         })
                         .catch((cause: unknown) => {
                           if (!releasing) {
-                            emit.fail(
-                              new WorkspacePresenceUnavailableError({ cause })
+                            Queue.failCauseUnsafe(
+                              queue,
+                              Cause.fail(
+                                new WorkspacePresenceUnavailableError({ cause })
+                              )
                             );
                           }
                         });
@@ -102,12 +108,17 @@ export const makeWorkspacePresenceStream = (
                       (status === 'CLOSED' && !releasing);
 
                     if (failed) {
-                      emit.fail(
-                        new WorkspacePresenceUnavailableError({
-                          cause:
-                            error ??
-                            new Error(`Realtime channel changed to ${status}.`),
-                        })
+                      Queue.failCauseUnsafe(
+                        queue,
+                        Cause.fail(
+                          new WorkspacePresenceUnavailableError({
+                            cause:
+                              error ??
+                              new Error(
+                                `Realtime channel changed to ${status}.`
+                              ),
+                          })
+                        )
                       );
                     }
                   });

@@ -11,11 +11,11 @@ import {
 } from './search-workspace-messages-error';
 
 const SearchQuerySchema = Schema.String.pipe(
-  Schema.minLength(2),
-  Schema.maxLength(200)
+  Schema.check(Schema.isMinLength(2)),
+  Schema.check(Schema.isMaxLength(200))
 );
 
-const decodeSearchQuery = Schema.decodeUnknown(SearchQuerySchema);
+const decodeSearchQuery = Schema.decodeUnknownEffect(SearchQuerySchema);
 
 /**
  * Searches the caller-visible active messages in one workspace.

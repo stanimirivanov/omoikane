@@ -65,7 +65,7 @@ describe('WorkspaceMessageSearchComponent', () => {
     input
       .closest('form')
       ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    fixture.nativeElement
+    (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('.result-button')
       ?.click();
 

@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { PasswordResetRateLimitedError } from '../authentication-error';
 import { makeRequestPasswordResetAuthenticationService } from '../testing';
@@ -38,12 +38,12 @@ describe('requestPasswordReset', () => {
       requestPasswordReset({
         email: 'owner@example.com',
         redirectUrl: 'http://localhost:4200/',
-      }).pipe(Effect.provide(serviceLayer), Effect.either)
+      }).pipe(Effect.provide(serviceLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 
@@ -60,12 +60,12 @@ describe('requestPasswordReset', () => {
         makeRequestPasswordResetAuthenticationService(() => Effect.void);
 
       const result = await Effect.runPromise(
-        externalInput(input).pipe(Effect.provide(serviceLayer), Effect.either)
+        externalInput(input).pipe(Effect.provide(serviceLayer), Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidPasswordResetRequestInputError',
           field,
         });

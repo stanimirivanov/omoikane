@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStoreFeature,
@@ -71,15 +71,15 @@ export const withFocusedChannelMessage = () =>
             return;
           }
 
-          Either.match(result, {
-            onLeft: (error) => {
+          Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 focusedMessage: null,
                 focusedMessageStatus: 'failed',
                 focusedMessageError: toChannelMessagesError(error),
               });
             },
-            onRight: (message) => {
+            onSuccess: (message) => {
               patchState(store, {
                 focusedMessage: message,
                 focusedMessageStatus: 'loaded',
@@ -88,9 +88,9 @@ export const withFocusedChannelMessage = () =>
             },
           });
 
-          if (Either.isRight(result)) {
+          if (Result.isSuccess(result)) {
             await store.enrichAuthors(
-              [result.right],
+              [result.success],
               channelId,
               store.requestGeneration()
             );

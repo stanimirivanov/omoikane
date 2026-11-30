@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import type {
   ArchiveChannelError,
   CreateChannelError,
@@ -134,8 +134,8 @@ export const ChannelNavigationStore = signalStore(
           return;
         }
 
-        Either.match(result, {
-          onLeft: () => {
+        Result.match(result, {
+          onFailure: () => {
             failedReadInput = input;
             patchState(store, {
               unreadError: {
@@ -144,7 +144,7 @@ export const ChannelNavigationStore = signalStore(
               },
             });
           },
-          onRight: () => {
+          onSuccess: () => {
             failedReadInput = null;
             patchState(store, {
               unreadCounts: replaceUnreadCount(
@@ -474,8 +474,8 @@ export const ChannelNavigationStore = signalStore(
                 return;
               }
 
-              Either.match(unreadResult, {
-                onLeft: () => {
+              Result.match(unreadResult, {
+                onFailure: () => {
                   patchState(store, {
                     unreadCounts: [],
                     unreadStatus: 'failed',
@@ -485,7 +485,7 @@ export const ChannelNavigationStore = signalStore(
                     },
                   });
                 },
-                onRight: (unreadCounts) => {
+                onSuccess: (unreadCounts) => {
                   patchState(store, {
                     unreadCounts,
                     unreadStatus: 'loaded',
@@ -494,8 +494,8 @@ export const ChannelNavigationStore = signalStore(
                 },
               });
 
-              Either.match(result, {
-                onLeft: () => {
+              Result.match(result, {
+                onFailure: () => {
                   patchState(store, {
                     channels: [],
                     selectedChannelId: null,
@@ -506,7 +506,7 @@ export const ChannelNavigationStore = signalStore(
                     },
                   });
                 },
-                onRight: (channels) => {
+                onSuccess: (channels) => {
                   patchState(store, {
                     channels: reconcileChannels(channels),
                     selectedChannelId: null,
@@ -577,8 +577,8 @@ export const ChannelNavigationStore = signalStore(
             return;
           }
 
-          Either.match(result, {
-            onLeft: () => {
+          Result.match(result, {
+            onFailure: () => {
               patchState(store, {
                 unreadStatus: 'failed',
                 unreadError: {
@@ -587,7 +587,7 @@ export const ChannelNavigationStore = signalStore(
                 },
               });
             },
-            onRight: (unreadCounts) => {
+            onSuccess: (unreadCounts) => {
               patchState(store, {
                 unreadCounts,
                 unreadStatus: 'loaded',
@@ -714,8 +714,8 @@ export const ChannelNavigationStore = signalStore(
             return null;
           }
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 creationStatus: 'failed',
                 creationError: toChannelCreationError(error),
@@ -723,7 +723,7 @@ export const ChannelNavigationStore = signalStore(
 
               return null;
             },
-            onRight: (channel) => {
+            onSuccess: (channel) => {
               locallyIncludedChannels.set(channel.id, channel);
               patchState(store, {
                 channels: upsertChannel(store.channels(), channel),
@@ -787,8 +787,8 @@ export const ChannelNavigationStore = signalStore(
             return null;
           }
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 updateStatus: 'failed',
                 updateError: toChannelUpdateError(error),
@@ -796,7 +796,7 @@ export const ChannelNavigationStore = signalStore(
 
               return null;
             },
-            onRight: (updatedDetails) => {
+            onSuccess: (updatedDetails) => {
               const updatedChannel: Channel = {
                 ...selectedChannel,
                 name: updatedDetails.name,
@@ -856,7 +856,7 @@ export const ChannelNavigationStore = signalStore(
 
           const result = await channelApplication.archiveChannel({ channelId });
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             if (
               store.workspaceId() !== workspaceId ||
               store.selectedChannelId() !== channelId ||
@@ -873,7 +873,7 @@ export const ChannelNavigationStore = signalStore(
             patchState(store, {
               archiveStatus: 'failed',
               archivingChannelId: null,
-              archiveError: toChannelArchiveError(result.left),
+              archiveError: toChannelArchiveError(result.failure),
             });
             return null;
           }

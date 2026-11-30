@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthenticationUnavailableError } from '../authentication-error';
 import type { AuthenticationService } from '../authentication-service';
@@ -58,14 +58,14 @@ describe('restoreSession', () => {
     });
 
     const result = await Effect.runPromise(
-      restoreSession.pipe(Effect.provide(layer), Effect.either)
+      restoreSession.pipe(Effect.provide(layer), Effect.result)
     );
 
-    Either.match(result, {
-      onLeft: (error) => {
+    Result.match(result, {
+      onFailure: (error) => {
         expect(error).toBe(failure);
       },
-      onRight: () => {
+      onSuccess: () => {
         throw new Error('Expected session restoration to fail.');
       },
     });
