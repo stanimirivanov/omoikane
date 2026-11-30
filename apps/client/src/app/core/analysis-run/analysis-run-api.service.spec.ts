@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnalysisDecisionCandidateIdSchema } from '@omoikane/domain/analysis';
 import { AuthenticationApplicationService } from '../authentication/authentication-application.service';
@@ -81,7 +81,9 @@ const configureService = () => {
       {
         provide: AuthenticationApplicationService,
         useValue: {
-          currentAccessToken: vi.fn().mockResolvedValue(Either.right('token')),
+          currentAccessToken: vi
+            .fn()
+            .mockResolvedValue(Result.succeed('token')),
         },
       },
     ],
@@ -111,12 +113,12 @@ describe('AnalysisRunApiService', () => {
       runResponse.id
     );
 
-    expect(Either.isRight(result)).toBe(true);
+    expect(Result.isSuccess(result)).toBe(true);
     if (
-      Either.isRight(result) &&
-      result.right.result?.kind === 'decision-forensics'
+      Result.isSuccess(result) &&
+      result.success.result?.kind === 'decision-forensics'
     ) {
-      expect(result.right.result.candidates[0]?.review?.occurredAt).toEqual(
+      expect(result.success.result.candidates[0]?.review?.occurredAt).toEqual(
         new Date(reviewResponse.occurredAt)
       );
     }
@@ -151,12 +153,12 @@ describe('AnalysisRunApiService', () => {
     );
 
     expect(accepted).toEqual(
-      Either.right({
+      Result.succeed({
         ...reviewResponse,
         occurredAt: new Date(reviewResponse.occurredAt),
       })
     );
-    expect(conflict).toEqual(Either.left({ kind: 'conflict' }));
+    expect(conflict).toEqual(Result.fail({ kind: 'conflict' }));
     expect(fetch.mock.calls[0]?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({

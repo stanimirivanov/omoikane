@@ -25,6 +25,6 @@ export interface WorkspacePresenceService {
 
 /** Typed Effect service key for workspace presence. */
 export const WorkspacePresenceServiceTag =
-  Context.GenericTag<WorkspacePresenceService>(
+  Context.Service<WorkspacePresenceService>(
     '@omoikane/application/workspace/WorkspacePresenceService'
   );

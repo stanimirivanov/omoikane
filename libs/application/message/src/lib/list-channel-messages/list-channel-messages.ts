@@ -10,7 +10,7 @@ import {
 
 const DEFAULT_PAGE_LIMIT = 50;
 
-const decodeMessagePageSize = Schema.decodeUnknown(MessagePageSizeSchema);
+const decodeMessagePageSize = Schema.decodeUnknownEffect(MessagePageSizeSchema);
 
 export const listChannelMessages = (
   input: ListChannelMessagesInput

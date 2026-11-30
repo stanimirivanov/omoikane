@@ -27,7 +27,7 @@ export const connectChannelTyping = (
   ChannelTypingService | Scope.Scope
 > =>
   Effect.gen(function* () {
-    const channelId = yield* Schema.decodeUnknown(ChannelIdSchema)(
+    const channelId = yield* Schema.decodeUnknownEffect(ChannelIdSchema)(
       input?.channelId
     ).pipe(
       Effect.mapError(

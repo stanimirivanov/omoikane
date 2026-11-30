@@ -155,7 +155,6 @@ export interface AnalysisRunRepository {
 }
 
 /** Effect service key supplied by the server's Analysis infrastructure Layer. */
-export const AnalysisRunRepositoryTag =
-  Context.GenericTag<AnalysisRunRepository>(
-    '@omoikane/application/analysis/AnalysisRunRepository'
-  );
+export const AnalysisRunRepositoryTag = Context.Service<AnalysisRunRepository>(
+  '@omoikane/application/analysis/AnalysisRunRepository'
+);

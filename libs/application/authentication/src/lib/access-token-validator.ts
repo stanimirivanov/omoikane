@@ -25,6 +25,6 @@ export interface AccessTokenValidator {
 }
 
 /** Effect service key supplied by the server's infrastructure Layer. */
-export const AccessTokenValidatorTag = Context.GenericTag<AccessTokenValidator>(
+export const AccessTokenValidatorTag = Context.Service<AccessTokenValidator>(
   '@omoikane/application/authentication/AccessTokenValidator'
 );

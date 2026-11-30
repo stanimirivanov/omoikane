@@ -39,12 +39,12 @@ describe('editMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageNotFoundError',
         messageId,
       },
@@ -63,12 +63,12 @@ describe('editMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageAccessDeniedError',
         operation: 'edit',
       },
@@ -84,12 +84,12 @@ describe('editMessage', () => {
       });
 
       const result = await Effect.runPromise(
-        Effect.either(editMessage(client, editMessageCommand))
+        Effect.result(editMessage(client, editMessageCommand))
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: {
+        _tag: 'Failure',
+        failure: {
           _tag: 'InvalidMessageDataError',
         },
       });
@@ -100,12 +100,12 @@ describe('editMessage', () => {
     const client = makeThrowingRpcClientStub(new TypeError('Failed to fetch'));
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageRepositoryUnavailableError',
         operation: 'edit',
       },
@@ -126,12 +126,12 @@ describe('editMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageContentUnchangedError',
         messageId,
       },
@@ -150,12 +150,12 @@ describe('editMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageMutationNotAllowedError',
         messageId,
         operation: 'edit',
@@ -176,12 +176,12 @@ describe('editMessage', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(editMessage(client, editMessageCommand))
+      Effect.result(editMessage(client, editMessageCommand))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageRepositoryUnavailableError',
         operation: 'edit',
         cause: error,

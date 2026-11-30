@@ -1,4 +1,4 @@
-import { Chunk, Effect, Schema, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
@@ -70,9 +70,7 @@ describe('makeChannelTypingConnection', () => {
     );
     stub.emit({ payload: { channelId, profileId, isTyping: true } });
 
-    expect(Chunk.toReadonlyArray(await result)).toMatchObject([
-      { isTyping: true },
-    ]);
+    expect(await result).toMatchObject([{ isTyping: true }]);
     expect(stub.realtimeChannel.send).toHaveBeenCalledWith({
       type: 'broadcast',
       event: 'typing',

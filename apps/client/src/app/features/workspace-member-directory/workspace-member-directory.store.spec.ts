@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileRepositoryUnavailableError } from '@omoikane/application/profile';
@@ -64,13 +64,13 @@ const page = (
 const configureStore = (
   listWorkspaceMembers = vi
     .fn()
-    .mockResolvedValue(Either.right(page([member, owner]))),
-  listCurrentProfiles = vi.fn().mockResolvedValue(Either.right(profiles)),
+    .mockResolvedValue(Result.succeed(page([member, owner]))),
+  listCurrentProfiles = vi.fn().mockResolvedValue(Result.succeed(profiles)),
   changeWorkspaceMemberRole = vi
     .fn()
-    .mockResolvedValue(Either.right({ ...member, role: 'owner' as const })),
-  removeWorkspaceMember = vi.fn().mockResolvedValue(Either.right(undefined)),
-  suspendWorkspaceMember = vi.fn().mockResolvedValue(Either.right(undefined))
+    .mockResolvedValue(Result.succeed({ ...member, role: 'owner' as const })),
+  removeWorkspaceMember = vi.fn().mockResolvedValue(Result.succeed(undefined)),
+  suspendWorkspaceMember = vi.fn().mockResolvedValue(Result.succeed(undefined))
 ) => {
   TestBed.configureTestingModule({
     providers: [
@@ -144,12 +144,12 @@ describe('WorkspaceMemberDirectoryStore', () => {
     };
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([owner], cursor)))
-      .mockResolvedValueOnce(Either.right(page([owner, member])));
+      .mockResolvedValueOnce(Result.succeed(page([owner], cursor)))
+      .mockResolvedValueOnce(Result.succeed(page([owner, member])));
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValueOnce(Either.right([profiles[1]]))
-      .mockResolvedValueOnce(Either.right(profiles));
+      .mockResolvedValueOnce(Result.succeed([profiles[1]]))
+      .mockResolvedValueOnce(Result.succeed(profiles));
     const { store } = configureStore(listWorkspaceMembers, listCurrentProfiles);
     await store.load(workspaceId);
 
@@ -181,8 +181,8 @@ describe('WorkspaceMemberDirectoryStore', () => {
     };
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([owner], cursor)))
-      .mockResolvedValueOnce(Either.right(page([member])));
+      .mockResolvedValueOnce(Result.succeed(page([owner], cursor)))
+      .mockResolvedValueOnce(Result.succeed(page([member])));
     const { store } = configureStore(listWorkspaceMembers);
 
     await store.load(workspaceId, memberId);
@@ -206,9 +206,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([member], cursor)))
-      .mockResolvedValueOnce(Either.left(failure))
-      .mockResolvedValueOnce(Either.right(page([owner])));
+      .mockResolvedValueOnce(Result.succeed(page([member], cursor)))
+      .mockResolvedValueOnce(Result.fail(failure))
+      .mockResolvedValueOnce(Result.succeed(page([owner])));
     const { store } = configureStore(listWorkspaceMembers);
     await store.load(workspaceId);
 
@@ -227,8 +227,8 @@ describe('WorkspaceMemberDirectoryStore', () => {
   it('replaces loaded pages during an authoritative refresh', async () => {
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([member])))
-      .mockResolvedValueOnce(Either.right(page([owner])));
+      .mockResolvedValueOnce(Result.succeed(page([member])))
+      .mockResolvedValueOnce(Result.succeed(page([owner])));
     const { store } = configureStore(listWorkspaceMembers);
     await store.load(workspaceId);
 
@@ -244,8 +244,8 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.left(failure))
-      .mockResolvedValueOnce(Either.right(page([owner])));
+      .mockResolvedValueOnce(Result.fail(failure))
+      .mockResolvedValueOnce(Result.succeed(page([owner])));
     const { store, listCurrentProfiles } = configureStore(listWorkspaceMembers);
 
     await store.load(workspaceId);
@@ -266,7 +266,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const listCurrentProfiles = vi
       .fn()
-      .mockResolvedValue(Either.left(profileFailure));
+      .mockResolvedValue(Result.fail(profileFailure));
     const { store } = configureStore(undefined, listCurrentProfiles);
 
     await store.load(workspaceId);
@@ -291,9 +291,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
 
   it('ignores a stale membership result after the workspace changes', async () => {
     let resolveFirst:
-      | ((result: Either.Either<WorkspaceMemberPage, never>) => void)
+      | ((result: Result.Result<WorkspaceMemberPage, never>) => void)
       | undefined;
-    const firstResult = new Promise<Either.Either<WorkspaceMemberPage, never>>(
+    const firstResult = new Promise<Result.Result<WorkspaceMemberPage, never>>(
       (resolve) => {
         resolveFirst = resolve;
       }
@@ -306,12 +306,12 @@ describe('WorkspaceMemberDirectoryStore', () => {
     const listWorkspaceMembers = vi
       .fn()
       .mockReturnValueOnce(firstResult)
-      .mockResolvedValueOnce(Either.right(page([nextMember])));
+      .mockResolvedValueOnce(Result.succeed(page([nextMember])));
     const { store } = configureStore(listWorkspaceMembers);
 
     const oldLoad = store.load(workspaceId);
     await store.load(nextWorkspaceId);
-    resolveFirst?.(Either.right(page([owner])));
+    resolveFirst?.(Result.succeed(page([owner])));
     await oldLoad;
 
     expect(store.workspaceId()).toBe(nextWorkspaceId);
@@ -322,7 +322,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
     const changedMember: WorkspaceMember = { ...member, role: 'owner' };
     const changeWorkspaceMemberRole = vi
       .fn()
-      .mockResolvedValue(Either.right(changedMember));
+      .mockResolvedValue(Result.succeed(changedMember));
     const { store } = configureStore(
       undefined,
       undefined,
@@ -355,9 +355,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const changeWorkspaceMemberRole = vi
       .fn()
-      .mockResolvedValue(Either.left(failure));
+      .mockResolvedValue(Result.fail(failure));
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(page([owner]))),
+      vi.fn().mockResolvedValue(Result.succeed(page([owner]))),
       undefined,
       changeWorkspaceMemberRole
     );
@@ -380,9 +380,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
 
   it('ignores a role-change result after the selected workspace changes', async () => {
     let resolveChange:
-      | ((result: Either.Either<WorkspaceMember, never>) => void)
+      | ((result: Result.Result<WorkspaceMember, never>) => void)
       | undefined;
-    const changeResult = new Promise<Either.Either<WorkspaceMember, never>>(
+    const changeResult = new Promise<Result.Result<WorkspaceMember, never>>(
       (resolve) => {
         resolveChange = resolve;
       }
@@ -394,8 +394,8 @@ describe('WorkspaceMemberDirectoryStore', () => {
     };
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([member])))
-      .mockResolvedValueOnce(Either.right(page([nextMember])));
+      .mockResolvedValueOnce(Result.succeed(page([member])))
+      .mockResolvedValueOnce(Result.succeed(page([nextMember])));
     const { store } = configureStore(
       listWorkspaceMembers,
       undefined,
@@ -405,7 +405,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
 
     const oldChange = store.changeMemberRole(memberId, 'owner');
     await store.load(nextWorkspaceId);
-    resolveChange?.(Either.right({ ...member, role: 'owner' }));
+    resolveChange?.(Result.succeed({ ...member, role: 'owner' }));
     await oldChange;
 
     expect(store.workspaceId()).toBe(nextWorkspaceId);
@@ -416,7 +416,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
   it('removes membership and profile projections after command success', async () => {
     const removeWorkspaceMember = vi
       .fn()
-      .mockResolvedValue(Either.right(undefined));
+      .mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore(
       undefined,
       undefined,
@@ -450,9 +450,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const removeWorkspaceMember = vi
       .fn()
-      .mockResolvedValue(Either.left(failure));
+      .mockResolvedValue(Result.fail(failure));
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(page([owner]))),
+      vi.fn().mockResolvedValue(Result.succeed(page([owner]))),
       undefined,
       undefined,
       removeWorkspaceMember
@@ -470,7 +470,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
   it('removes active projections after suspension succeeds', async () => {
     const suspendWorkspaceMember = vi
       .fn()
-      .mockResolvedValue(Either.right(undefined));
+      .mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore(
       undefined,
       undefined,
@@ -505,9 +505,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
     });
     const suspendWorkspaceMember = vi
       .fn()
-      .mockResolvedValue(Either.left(failure));
+      .mockResolvedValue(Result.fail(failure));
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(page([owner]))),
+      vi.fn().mockResolvedValue(Result.succeed(page([owner]))),
       undefined,
       undefined,
       undefined,
@@ -525,9 +525,9 @@ describe('WorkspaceMemberDirectoryStore', () => {
 
   it('ignores a removal result after the selected workspace changes', async () => {
     let resolveRemoval:
-      | ((result: Either.Either<void, never>) => void)
+      | ((result: Result.Result<void, never>) => void)
       | undefined;
-    const removalResult = new Promise<Either.Either<void, never>>((resolve) => {
+    const removalResult = new Promise<Result.Result<void, never>>((resolve) => {
       resolveRemoval = resolve;
     });
     const nextMember: WorkspaceMember = {
@@ -537,8 +537,8 @@ describe('WorkspaceMemberDirectoryStore', () => {
     };
     const listWorkspaceMembers = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(page([member])))
-      .mockResolvedValueOnce(Either.right(page([nextMember])));
+      .mockResolvedValueOnce(Result.succeed(page([member])))
+      .mockResolvedValueOnce(Result.succeed(page([nextMember])));
     const { store } = configureStore(
       listWorkspaceMembers,
       undefined,
@@ -549,7 +549,7 @@ describe('WorkspaceMemberDirectoryStore', () => {
 
     const oldRemoval = store.removeMember(memberId);
     await store.load(nextWorkspaceId);
-    resolveRemoval?.(Either.right(undefined));
+    resolveRemoval?.(Result.succeed(undefined));
     await oldRemoval;
 
     expect(store.workspaceId()).toBe(nextWorkspaceId);

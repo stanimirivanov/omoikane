@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   MessageAccessDeniedError,
@@ -61,15 +61,15 @@ describe('deleteMessage', () => {
             findById,
           })
         ),
-        Effect.either
+        Effect.result
       )
     );
 
-    Either.match(result, {
-      onLeft: (error) => {
+    Result.match(result, {
+      onFailure: (error) => {
         expect(error).toBe(repositoryError);
       },
-      onRight: () => {
+      onSuccess: () => {
         throw new Error('Expected Left');
       },
     });
@@ -95,13 +95,13 @@ describe('deleteMessage', () => {
             findById,
           })
         ),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageMutationNotAllowedError',
         messageId,
         operation: 'delete',

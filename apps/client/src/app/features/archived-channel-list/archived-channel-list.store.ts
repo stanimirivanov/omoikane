@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStore,
@@ -112,17 +112,17 @@ export const ArchivedChannelListStore = signalStore(
                 return;
               }
 
-              if (Either.isLeft(result)) {
+              if (Result.isFailure(result)) {
                 patchState(store, {
                   channels: [],
                   loadStatus: 'failed',
-                  error: presentArchivedChannelError(result.left),
+                  error: presentArchivedChannelError(result.failure),
                 });
                 return;
               }
 
               patchState(store, {
-                channels: result.right,
+                channels: result.success,
                 loadStatus: 'loaded',
                 error: null,
               });
@@ -166,16 +166,16 @@ export const ArchivedChannelListStore = signalStore(
             return null;
           }
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             patchState(store, {
               restorationStatus: 'failed',
               restoringChannelId: null,
-              restorationError: presentChannelRestorationError(result.left),
+              restorationError: presentChannelRestorationError(result.failure),
             });
             return null;
           }
 
-          if (result.right.workspaceId !== workspaceId) {
+          if (result.success.workspaceId !== workspaceId) {
             patchState(store, {
               restorationStatus: 'failed',
               restoringChannelId: null,
@@ -194,7 +194,7 @@ export const ArchivedChannelListStore = signalStore(
             restoringChannelId: null,
             restorationError: null,
           });
-          return result.right;
+          return result.success;
         },
       };
     }

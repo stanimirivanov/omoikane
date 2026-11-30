@@ -7,10 +7,15 @@ import { ChannelIdSchema } from '@omoikane/domain/channel';
 
 const ChannelUnreadCountSchema = Schema.Struct({
   channelId: ChannelIdSchema,
-  unreadCount: Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+  unreadCount: Schema.Number.pipe(
+    Schema.check(Schema.isInt()),
+    Schema.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
 });
 
-const decodeChannelUnreadCount = Schema.decodeUnknown(ChannelUnreadCountSchema);
+const decodeChannelUnreadCount = Schema.decodeUnknownEffect(
+  ChannelUnreadCountSchema
+);
 
 /** Validates one generated RPC row into the provider-independent projection. */
 export const mapChannelUnreadCount = (

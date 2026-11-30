@@ -1,4 +1,4 @@
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { channelId, messageId } from '../testing';
 import { mapMessageHeadChange } from './map-message-head-change';
@@ -20,7 +20,7 @@ describe('mapMessageHeadChange', () => {
     );
 
     expect(result).toEqual(
-      Either.right({
+      Result.succeed({
         kind,
         messageId,
       })
@@ -50,9 +50,9 @@ describe('mapMessageHeadChange', () => {
   ])('rejects %s', (_label, payload) => {
     const result = mapMessageHeadChange(payload, channelId);
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidMessageDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidMessageDataError');
     }
   });
 });

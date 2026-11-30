@@ -10,7 +10,7 @@ import { UnsupportedDecisionExtractionConfigurationError } from './decision-extr
 import { DECISION_EXTRACTION_PROMPT_DIGEST } from './extract-decisions';
 
 const label = Schema.String.pipe(
-  Schema.pattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u)
+  Schema.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u))
 );
 
 /** Durable metadata only: no endpoints, credentials, prompt text, or source content. */
@@ -20,7 +20,9 @@ export const AnalysisExecutionConfigurationSchema = Schema.Struct({
   processorVersion: label,
   resultSchemaVersion: label,
   promptVersion: label,
-  promptDigest: Schema.String.pipe(Schema.pattern(/^[0-9a-f]{64}$/u)),
+  promptDigest: Schema.String.pipe(
+    Schema.check(Schema.isPattern(/^[0-9a-f]{64}$/u))
+  ),
   evaluationVersion: label,
   generationPolicy: Schema.Struct({
     temperature: Schema.Literal(0),
@@ -77,7 +79,7 @@ export const pinAnalysisJobExecutionManifest = (
   AnalysisRunRepository
 > =>
   Effect.gen(function* () {
-    const desired = yield* Schema.decodeUnknown(
+    const desired = yield* Schema.decodeUnknownEffect(
       AnalysisExecutionConfigurationSchema
     )(decisionExecutionConfiguration(provider), {
       onExcessProperty: 'error',

@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { SuspendWorkspaceMemberCommand } from '@omoikane/application/workspace';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
@@ -104,12 +104,12 @@ describe('suspendWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      suspendWorkspaceMember(stub.client, command).pipe(Effect.either)
+      suspendWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: tag,
         workspaceId: command.workspaceId,
       });
@@ -123,12 +123,12 @@ describe('suspendWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      suspendWorkspaceMember(stub.client, command).pipe(Effect.either)
+      suspendWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 
@@ -142,12 +142,12 @@ describe('suspendWorkspaceMember', () => {
     const stub = makeWorkspaceCommandClientStub({ data, error: null });
 
     const result = await Effect.runPromise(
-      suspendWorkspaceMember(stub.client, command).pipe(Effect.either)
+      suspendWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceMemberDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceMemberDataError');
     }
   });
 });

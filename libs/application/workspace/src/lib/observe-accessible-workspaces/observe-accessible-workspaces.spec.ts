@@ -1,4 +1,4 @@
-import { Chunk, Effect, Either, Stream } from 'effect';
+import { Effect, Result, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkspaceRepositoryUnavailableError } from '../repository';
 import { makeWorkspaceRepositoryLayer, workspace } from '../testing';
@@ -11,17 +11,14 @@ describe('observeAccessibleWorkspaces', () => {
 
     const snapshots = await Effect.runPromise(
       observeAccessibleWorkspaces.pipe(
-        Stream.provideLayer(
+        Stream.provide(
           makeWorkspaceRepositoryLayer({ accessChanges, listAccessible })
         ),
         Stream.runCollect
       )
     );
 
-    expect(Chunk.toReadonlyArray(snapshots)).toEqual([
-      [workspace],
-      [workspace],
-    ]);
+    expect(snapshots).toEqual([[workspace], [workspace]]);
     expect(accessChanges).toHaveBeenCalledOnce();
     expect(listAccessible).toHaveBeenCalledTimes(2);
   });
@@ -34,18 +31,18 @@ describe('observeAccessibleWorkspaces', () => {
 
     const result = await Effect.runPromise(
       observeAccessibleWorkspaces.pipe(
-        Stream.provideLayer(
+        Stream.provide(
           makeWorkspaceRepositoryLayer({
             accessChanges: () => Stream.fail(failure),
             listAccessible,
           })
         ),
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
     expect(listAccessible).not.toHaveBeenCalled();
   });
 
@@ -56,17 +53,17 @@ describe('observeAccessibleWorkspaces', () => {
 
     const result = await Effect.runPromise(
       observeAccessibleWorkspaces.pipe(
-        Stream.provideLayer(
+        Stream.provide(
           makeWorkspaceRepositoryLayer({
             accessChanges: () => Stream.make(undefined),
             listAccessible: () => Effect.fail(failure),
           })
         ),
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

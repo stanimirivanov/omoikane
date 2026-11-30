@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import {
   observeSessionChanges,
   getCurrentAccessToken,
@@ -40,7 +40,7 @@ export class AuthenticationApplicationService {
   private run<A>(
     operation: AuthenticationOperation,
     program: Effect.Effect<A, AuthenticationError, AuthenticationService>
-  ): Promise<Either.Either<A, AuthenticationError>> {
+  ): Promise<Result.Result<A, AuthenticationError>> {
     return applicationRuntime.runPromise(
       program.pipe(
         Effect.tapError((error) =>
@@ -48,7 +48,7 @@ export class AuthenticationApplicationService {
             logAuthenticationError(operation, error);
           })
         ),
-        Effect.either
+        Effect.result
       )
     );
   }
@@ -58,7 +58,7 @@ export class AuthenticationApplicationService {
   }
 
   /** Retrieves a transient token for one trusted API call without storing it. */
-  currentAccessToken(): Promise<Either.Either<string, AuthenticationError>> {
+  currentAccessToken(): Promise<Result.Result<string, AuthenticationError>> {
     return this.run('get-access-token', getCurrentAccessToken);
   }
 
@@ -66,7 +66,7 @@ export class AuthenticationApplicationService {
    * Restores the persisted browser session.
    */
   restoreSession(): Promise<
-    Either.Either<AuthenticationSession | null, AuthenticationError>
+    Result.Result<AuthenticationSession | null, AuthenticationError>
   > {
     return this.run('restore-session', restoreSession);
   }
@@ -78,7 +78,7 @@ export class AuthenticationApplicationService {
    */
   signIn(
     input: SignInInput
-  ): Promise<Either.Either<AuthenticationSession, AuthenticationError>> {
+  ): Promise<Result.Result<AuthenticationSession, AuthenticationError>> {
     return this.run('sign-in', signIn(input));
   }
 
@@ -90,14 +90,14 @@ export class AuthenticationApplicationService {
    */
   signUp(
     input: SignUpInput
-  ): Promise<Either.Either<SignUpResult, AuthenticationError>> {
+  ): Promise<Result.Result<SignUpResult, AuthenticationError>> {
     return this.run('sign-up', signUp(input));
   }
 
   /** Resends confirmation for an account awaiting email verification. */
   resendConfirmationEmail(
     email: string
-  ): Promise<Either.Either<void, AuthenticationError>> {
+  ): Promise<Result.Result<void, AuthenticationError>> {
     return this.run(
       'resend-confirmation-email',
       resendConfirmationEmail({
@@ -116,7 +116,7 @@ export class AuthenticationApplicationService {
    */
   requestPasswordReset(
     email: string
-  ): Promise<Either.Either<void, AuthenticationError>> {
+  ): Promise<Result.Result<void, AuthenticationError>> {
     return this.run(
       'request-password-reset',
       requestPasswordReset({
@@ -129,14 +129,14 @@ export class AuthenticationApplicationService {
   /** Updates the password belonging to the active recovery session. */
   updatePassword(
     input: UpdatePasswordInput
-  ): Promise<Either.Either<void, AuthenticationError>> {
+  ): Promise<Result.Result<void, AuthenticationError>> {
     return this.run('update-password', updatePassword(input));
   }
 
   /**
    * Ends the current browser session.
    */
-  signOut(): Promise<Either.Either<void, AuthenticationError>> {
+  signOut(): Promise<Result.Result<void, AuthenticationError>> {
     return this.run('sign-out', signOut);
   }
 
@@ -156,7 +156,7 @@ export class AuthenticationApplicationService {
         })
       ),
 
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           logAuthenticationError('observe-session', error);
 

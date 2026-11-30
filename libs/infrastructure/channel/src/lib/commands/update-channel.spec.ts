@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { UpdateChannelCommand } from '@omoikane/application/channel';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
@@ -78,12 +78,12 @@ describe('updateChannel', () => {
     const stub = makeChannelCommandClientStub({ data: null, error });
 
     const result = await Effect.runPromise(
-      updateChannel(stub.client, command).pipe(Effect.either)
+      updateChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'ChannelUpdateNotAllowedError',
         channelId: command.channelId,
       });
@@ -97,12 +97,12 @@ describe('updateChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      updateChannel(stub.client, command).pipe(Effect.either)
+      updateChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ChannelRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ChannelRepositoryUnavailableError');
     }
   });
 
@@ -113,12 +113,12 @@ describe('updateChannel', () => {
     const stub = makeChannelCommandClientStub({ data, error: null });
 
     const result = await Effect.runPromise(
-      updateChannel(stub.client, command).pipe(Effect.either)
+      updateChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidChannelDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidChannelDataError');
     }
   });
 });

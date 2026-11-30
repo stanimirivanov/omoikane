@@ -13,65 +13,75 @@ export const makeWorkspaceRepositoryStub = (
       new Error('Unexpected WorkspaceRepository.accessChanges call in test')
     ),
   archive: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.archive call in test'),
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.archive call in test')
+    ),
   restore: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.restore call in test'),
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.restore call in test')
+    ),
   addMember: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.addMember call in test'),
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.addMember call in test')
+    ),
   listAccessible: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.listAccessible call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.listAccessible call in test')
     ),
   listArchived: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.listArchived call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.listArchived call in test')
     ),
   listActiveMembers: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.listActiveMembers call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.listActiveMembers call in test')
     ),
   leave: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.leave call in test'),
+    Effect.die(new Error('Unexpected WorkspaceRepository.leave call in test')),
   inviteMember: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.inviteMember call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.inviteMember call in test')
     ),
   listPendingInvitations: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.listPendingInvitations call in test'
+    Effect.die(
+      new Error(
+        'Unexpected WorkspaceRepository.listPendingInvitations call in test'
+      )
     ),
   acceptInvitation: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.acceptInvitation call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.acceptInvitation call in test')
     ),
   declineInvitation: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.declineInvitation call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.declineInvitation call in test')
     ),
   listPendingInvitationsForWorkspace: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.listPendingInvitationsForWorkspace call in test'
+    Effect.die(
+      new Error(
+        'Unexpected WorkspaceRepository.listPendingInvitationsForWorkspace call in test'
+      )
     ),
   cancelInvitation: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.cancelInvitation call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.cancelInvitation call in test')
     ),
   create: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.create call in test'),
+    Effect.die(new Error('Unexpected WorkspaceRepository.create call in test')),
   changeMemberRole: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.changeMemberRole call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.changeMemberRole call in test')
     ),
   removeMember: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.removeMember call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.removeMember call in test')
     ),
   suspendMember: () =>
-    Effect.dieMessage(
-      'Unexpected WorkspaceRepository.suspendMember call in test'
+    Effect.die(
+      new Error('Unexpected WorkspaceRepository.suspendMember call in test')
     ),
   update: () =>
-    Effect.dieMessage('Unexpected WorkspaceRepository.update call in test'),
+    Effect.die(new Error('Unexpected WorkspaceRepository.update call in test')),
   ...overrides,
 });
 

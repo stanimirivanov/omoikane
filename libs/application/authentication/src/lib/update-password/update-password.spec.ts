@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { PasswordUnchangedError } from '../authentication-error';
 import { makeUpdatePasswordAuthenticationService } from '../testing';
@@ -32,12 +32,12 @@ describe('updatePassword', () => {
       updatePassword({
         password: 'Password123!',
         passwordConfirmation: 'Password123!',
-      }).pipe(Effect.provide(serviceLayer), Effect.either)
+      }).pipe(Effect.provide(serviceLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 
@@ -66,12 +66,12 @@ describe('updatePassword', () => {
         makeUpdatePasswordAuthenticationService(() => Effect.void);
 
       const result = await Effect.runPromise(
-        externalInput(input).pipe(Effect.provide(serviceLayer), Effect.either)
+        externalInput(input).pipe(Effect.provide(serviceLayer), Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidPasswordUpdateInputError',
           field,
         });

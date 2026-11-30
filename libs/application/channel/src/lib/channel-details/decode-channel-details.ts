@@ -1,8 +1,8 @@
 import { Effect, Schema } from 'effect';
 import { ChannelNameSchema } from '@omoikane/domain/channel';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
-const decodeChannelName = Schema.decodeUnknown(ChannelNameSchema);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
+const decodeChannelName = Schema.decodeUnknownEffect(ChannelNameSchema);
 
 export type ChannelDetailsField = 'name' | 'description';
 

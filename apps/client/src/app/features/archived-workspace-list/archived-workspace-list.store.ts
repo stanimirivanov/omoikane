@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStore,
@@ -79,17 +79,17 @@ export const ArchivedWorkspaceListStore = signalStore(
           loading = workspaceApplication
             .listArchivedWorkspaces()
             .then((result) => {
-              if (Either.isLeft(result)) {
+              if (Result.isFailure(result)) {
                 patchState(store, {
                   workspaces: [],
                   loadStatus: 'failed',
-                  error: presentArchivedWorkspaceError(result.left),
+                  error: presentArchivedWorkspaceError(result.failure),
                 });
                 return;
               }
 
               patchState(store, {
-                workspaces: result.right,
+                workspaces: result.success,
                 loadStatus: 'loaded',
                 error: null,
               });
@@ -123,11 +123,13 @@ export const ArchivedWorkspaceListStore = signalStore(
             workspaceId,
           });
 
-          if (Either.isLeft(result)) {
+          if (Result.isFailure(result)) {
             patchState(store, {
               restorationStatus: 'failed',
               restoringWorkspaceId: null,
-              restorationError: presentWorkspaceRestorationError(result.left),
+              restorationError: presentWorkspaceRestorationError(
+                result.failure
+              ),
             });
             return null;
           }
@@ -140,7 +142,7 @@ export const ArchivedWorkspaceListStore = signalStore(
             restoringWorkspaceId: null,
             restorationError: null,
           });
-          return result.right;
+          return result.success;
         },
       };
     }

@@ -1,4 +1,4 @@
-import { Effect, Either, Layer, ManagedRuntime, Option } from 'effect';
+import { Effect, Result, Layer, ManagedRuntime, Option } from 'effect';
 import {
   acquireNextAnalysisJob,
   checkAnalysisWorkerReady,
@@ -65,7 +65,7 @@ export class AnalysisWorkerRuntime {
   }
 
   async initialize(): Promise<void> {
-    await this.managedRuntime.runtime();
+    await this.managedRuntime.context();
     if (!(await this.checkReady())) {
       throw new Error('The Analysis worker database readiness check failed.');
     }
@@ -90,12 +90,12 @@ export class AnalysisWorkerRuntime {
     }
 
     const readiness = this.managedRuntime.runPromise(
-      checkAnalysisWorkerReady.pipe(Effect.either)
+      checkAnalysisWorkerReady.pipe(Effect.result)
     );
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        readiness.then(Either.isRight),
+        readiness.then(Result.isSuccess),
         new Promise<false>((resolve) => {
           timeout = setTimeout(
             () => resolve(false),
@@ -139,32 +139,32 @@ export class AnalysisWorkerRuntime {
   private async dispatchOne(): Promise<void> {
     const claim = await this.managedRuntime.runPromise(
       claimNextAnalysisRunRequest({ dispatcherId: this.config.workerId }).pipe(
-        Effect.either
+        Effect.result
       )
     );
-    if (Either.isLeft(claim)) {
+    if (Result.isFailure(claim)) {
       this.telemetry.recordDispatch(true);
       this.telemetry.log('error', 'Analysis outbox claim failed.', {
-        'error.type': safeFailure(claim.left),
+        'error.type': safeFailure(claim.failure),
       });
       return;
     }
-    if (Option.isNone(claim.right)) {
+    if (Option.isNone(claim.success)) {
       return;
     }
 
-    const ownedClaim = claim.right.value;
+    const ownedClaim = claim.success.value;
     const dispatch = dispatchClaimedAnalysisRunRequest(ownedClaim).pipe(
       Effect.withSpan('analysis.outbox.dispatch', { kind: 'internal' }),
       (program) =>
         this.telemetry.continueTrace(program, ownedClaim.traceContext),
-      Effect.either
+      Effect.result
     );
     const result = await this.managedRuntime.runPromise(dispatch);
-    this.telemetry.recordDispatch(Either.isLeft(result));
-    if (Either.isLeft(result)) {
+    this.telemetry.recordDispatch(Result.isFailure(result));
+    if (Result.isFailure(result)) {
       this.telemetry.log('error', 'Analysis outbox dispatch failed.', {
-        'error.type': safeFailure(result.left),
+        'error.type': safeFailure(result.failure),
       });
     }
   }
@@ -175,17 +175,17 @@ export class AnalysisWorkerRuntime {
         workerId: this.config.workerId,
         leaseSeconds: this.config.jobLeaseSeconds,
         processorVersion: this.processor.processorVersion,
-      }).pipe(Effect.either)
+      }).pipe(Effect.result)
     );
-    if (Either.isLeft(acquisition)) {
+    if (Result.isFailure(acquisition)) {
       this.telemetry.recordAcquisition(false);
       this.telemetry.log('error', 'Analysis job acquisition failed.', {
-        'error.type': safeFailure(acquisition.left),
+        'error.type': safeFailure(acquisition.failure),
       });
       return;
     }
 
-    const execution = acquisition.right;
+    const execution = acquisition.success;
     this.telemetry.recordAcquisition(Option.isSome(execution));
     if (Option.isNone(execution)) {
       return;
@@ -196,13 +196,13 @@ export class AnalysisWorkerRuntime {
 
   private async execute(execution: AnalysisJobExecution): Promise<void> {
     const startedAt = performance.now();
-    let processorResult: Either.Either<
+    let processorResult: Result.Result<
       AnalysisProcessorReceipt,
       AnalysisProcessorError
     >;
     try {
       processorResult = await this.managedRuntime.runPromise(
-        this.processor.process(execution).pipe(Effect.either)
+        this.processor.process(execution).pipe(Effect.result)
       );
     } catch {
       await this.completeFailure(
@@ -214,17 +214,17 @@ export class AnalysisWorkerRuntime {
       return;
     }
 
-    if (Either.isLeft(processorResult)) {
+    if (Result.isFailure(processorResult)) {
       await this.completeFailure(
         execution,
-        processorResult.left.category,
-        processorResult.left._tag === 'RetryableAnalysisProcessorError',
+        processorResult.failure.category,
+        processorResult.failure._tag === 'RetryableAnalysisProcessorError',
         startedAt
       );
       return;
     }
 
-    const receipt = processorResult.right;
+    const receipt = processorResult.success;
     const durationMilliseconds = Math.max(
       0,
       Math.round(performance.now() - startedAt)
@@ -245,24 +245,24 @@ export class AnalysisWorkerRuntime {
       }),
       (program) =>
         this.telemetry.continueTrace(program, execution.traceContext),
-      Effect.either
+      Effect.result
     );
     const result = await this.managedRuntime.runPromise(completion);
     this.telemetry.recordAttempt(
       durationMilliseconds,
-      Either.isLeft(result) ? 'completion_failed' : 'succeeded'
+      Result.isFailure(result) ? 'completion_failed' : 'succeeded'
     );
     this.telemetry.log(
-      Either.isLeft(result) ? 'error' : 'info',
-      Either.isLeft(result)
+      Result.isFailure(result) ? 'error' : 'info',
+      Result.isFailure(result)
         ? 'Analysis job completion failed.'
         : 'Analysis job completed.',
       {
         'analysis_run.id': execution.analysisRunId,
         'analysis_job.id': execution.jobId,
         'job.attempt.number': execution.attemptNumber,
-        ...(Either.isLeft(result)
-          ? { 'error.type': safeFailure(result.left) }
+        ...(Result.isFailure(result)
+          ? { 'error.type': safeFailure(result.failure) }
           : { outcome: 'succeeded' }),
       }
     );
@@ -296,37 +296,37 @@ export class AnalysisWorkerRuntime {
       }),
       (program) =>
         this.telemetry.continueTrace(program, execution.traceContext),
-      Effect.either
+      Effect.result
     );
     const result = await this.managedRuntime.runPromise(completion);
 
-    if (Either.isLeft(result)) {
+    if (Result.isFailure(result)) {
       this.telemetry.recordAttempt(durationMilliseconds, 'completion_failed');
       this.telemetry.log('error', 'Analysis job failure completion failed.', {
         'analysis_run.id': execution.analysisRunId,
         'analysis_job.id': execution.jobId,
         'job.attempt.number': execution.attemptNumber,
-        'error.type': safeFailure(result.left),
+        'error.type': safeFailure(result.failure),
       });
       return;
     }
 
-    this.telemetry.recordAttempt(durationMilliseconds, result.right.outcome);
+    this.telemetry.recordAttempt(durationMilliseconds, result.success.outcome);
     this.telemetry.recordFailureCompletion(
-      result.right.outcome,
-      result.right.failureCategory
+      result.success.outcome,
+      result.success.failureCategory
     );
     this.telemetry.log(
-      result.right.outcome === 'dead_lettered' ? 'error' : 'info',
-      result.right.outcome === 'dead_lettered'
+      result.success.outcome === 'dead_lettered' ? 'error' : 'info',
+      result.success.outcome === 'dead_lettered'
         ? 'Analysis job dead-lettered.'
         : 'Analysis job retry scheduled.',
       {
         'analysis_run.id': execution.analysisRunId,
         'analysis_job.id': execution.jobId,
         'job.attempt.number': execution.attemptNumber,
-        'failure.category': result.right.failureCategory,
-        outcome: result.right.outcome,
+        'failure.category': result.success.failureCategory,
+        outcome: result.success.outcome,
       }
     );
   }

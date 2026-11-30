@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AnalysisDecisionReviewSchema,
@@ -95,9 +95,9 @@ const withStatus = (
 ): AnalysisRun => ({ ...run, status, failureCategory });
 
 const configureStore = () => {
-  const start = vi.fn().mockResolvedValue(Either.right(run));
-  const get = vi.fn().mockResolvedValue(Either.right(run));
-  const reviewCandidate = vi.fn().mockResolvedValue(Either.right(review));
+  const start = vi.fn().mockResolvedValue(Result.succeed(run));
+  const get = vi.fn().mockResolvedValue(Result.succeed(run));
+  const reviewCandidate = vi.fn().mockResolvedValue(Result.succeed(review));
   TestBed.configureTestingModule({
     providers: [
       AnalysisRunsStore,
@@ -144,9 +144,9 @@ describe('AnalysisRunsStore', () => {
     vi.useFakeTimers();
     const { store, get } = configureStore();
     get
-      .mockResolvedValueOnce(Either.right(withStatus('queued')))
-      .mockResolvedValueOnce(Either.right(withStatus('running')))
-      .mockResolvedValueOnce(Either.right(withStatus('succeeded')));
+      .mockResolvedValueOnce(Result.succeed(withStatus('queued')))
+      .mockResolvedValueOnce(Result.succeed(withStatus('running')))
+      .mockResolvedValueOnce(Result.succeed(withStatus('succeeded')));
     store.selectScope(workspaceId, channelId);
     await store.start();
 
@@ -180,9 +180,9 @@ describe('AnalysisRunsStore', () => {
 
   it('lets a new workspace observe while an old request is still pending', async () => {
     const { store, start, get } = configureStore();
-    let completeOldObservation:
-      | ((value: Either.Either<AnalysisRun, never>) => void)
-      | null = null;
+    let completeOldObservation!: (
+      value: Result.Result<AnalysisRun, never>
+    ) => void;
     get.mockReturnValueOnce(
       new Promise((resolve) => {
         completeOldObservation = resolve;
@@ -197,19 +197,16 @@ describe('AnalysisRunsStore', () => {
     );
     const nextRun = { ...run, workspaceId: nextWorkspaceId };
     store.selectScope(nextWorkspaceId, channelId);
-    start.mockResolvedValueOnce(Either.right(nextRun));
+    start.mockResolvedValueOnce(Result.succeed(nextRun));
     await store.start();
     get.mockResolvedValueOnce(
-      Either.right({ ...nextRun, status: 'succeeded' as const })
+      Result.succeed({ ...nextRun, status: 'succeeded' as const })
     );
 
     await expect(store.refresh()).resolves.toBe(true);
     expect(get).toHaveBeenLastCalledWith(nextWorkspaceId, nextRun.id);
 
-    if (completeOldObservation === null) {
-      throw new Error('Expected the old observation request to be pending.');
-    }
-    completeOldObservation(Either.right(run));
+    completeOldObservation(Result.succeed(run));
     await expect(oldObservation).resolves.toBe(false);
     expect(store.workspaceId()).toBe(nextWorkspaceId);
   });
@@ -245,9 +242,7 @@ describe('AnalysisRunsStore', () => {
     store.selectScope(workspaceId, channelId);
     await store.start();
 
-    let completeRefresh:
-      | ((value: Either.Either<AnalysisRun, never>) => void)
-      | null = null;
+    let completeRefresh!: (value: Result.Result<AnalysisRun, never>) => void;
     get.mockReturnValueOnce(
       new Promise((resolve) => {
         completeRefresh = resolve;
@@ -259,10 +254,7 @@ describe('AnalysisRunsStore', () => {
     await expect(store.start()).resolves.toBe(false);
     expect(start).toHaveBeenCalledTimes(1);
 
-    if (completeRefresh === null) {
-      throw new Error('Expected the refresh request to be pending.');
-    }
-    completeRefresh(Either.right(run));
+    completeRefresh(Result.succeed(run));
     await expect(refreshing).resolves.toBe(true);
   });
 
@@ -293,7 +285,7 @@ describe('AnalysisRunsStore', () => {
 
   it('confirms a proposed candidate and preserves its model output', async () => {
     const { store, start, reviewCandidate } = configureStore();
-    start.mockResolvedValueOnce(Either.right(decisionRun));
+    start.mockResolvedValueOnce(Result.succeed(decisionRun));
     store.selectScope(workspaceId, channelId);
     await store.start();
 
@@ -312,10 +304,9 @@ describe('AnalysisRunsStore', () => {
       'confirm',
       'Confirmed in planning.'
     );
+    const result = store.run()?.result;
     const candidate =
-      store.run()?.result?.kind === 'decision-forensics'
-        ? store.run()?.result?.candidates[0]
-        : undefined;
+      result?.kind === 'decision-forensics' ? result.candidates[0] : undefined;
     expect(candidate).toMatchObject({
       title: 'Release timing',
       status: 'confirmed',
@@ -341,9 +332,9 @@ describe('AnalysisRunsStore', () => {
             }
           : decisionRun.result,
     };
-    start.mockResolvedValueOnce(Either.right(decisionRun));
-    reviewCandidate.mockResolvedValueOnce(Either.left({ kind: 'conflict' }));
-    get.mockResolvedValueOnce(Either.right(rejectedRun));
+    start.mockResolvedValueOnce(Result.succeed(decisionRun));
+    reviewCandidate.mockResolvedValueOnce(Result.fail({ kind: 'conflict' }));
+    get.mockResolvedValueOnce(Result.succeed(rejectedRun));
     store.selectScope(workspaceId, channelId);
     await store.start();
 

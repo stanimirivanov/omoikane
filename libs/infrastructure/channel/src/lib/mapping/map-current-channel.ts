@@ -10,8 +10,8 @@ import {
   type Channel,
 } from '@omoikane/domain/channel';
 
-const decodeChannel = Schema.decodeUnknown(ChannelSchema);
-const decodeArchivedChannel = Schema.decodeUnknown(ArchivedChannelSchema);
+const decodeChannel = Schema.decodeUnknownEffect(ChannelSchema);
+const decodeArchivedChannel = Schema.decodeUnknownEffect(ArchivedChannelSchema);
 
 /**
  * Narrow database-row projection selected by channel navigation.

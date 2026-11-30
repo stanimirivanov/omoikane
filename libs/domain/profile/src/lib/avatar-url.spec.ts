@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { AVATAR_URL_MAX_LENGTH, AvatarUrlSchema } from './avatar-url';
 
-const decode = Schema.decodeUnknown(AvatarUrlSchema);
+const decode = Schema.decodeUnknownEffect(AvatarUrlSchema);
 
 describe('AvatarUrlSchema', () => {
   it.each([

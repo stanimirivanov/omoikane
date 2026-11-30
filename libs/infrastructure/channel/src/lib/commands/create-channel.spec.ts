@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { CreateChannelCommand } from '@omoikane/application/channel';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
@@ -64,12 +64,12 @@ describe('createChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      createChannel(stub.client, command).pipe(Effect.either)
+      createChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'ChannelSlugUnavailableError',
         workspaceId: command.workspaceId,
         slug: 'product-design',
@@ -87,12 +87,12 @@ describe('createChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      createChannel(stub.client, command).pipe(Effect.either)
+      createChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'ChannelCreationNotAllowedError',
         workspaceId: command.workspaceId,
       });
@@ -109,12 +109,12 @@ describe('createChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      createChannel(stub.client, command).pipe(Effect.either)
+      createChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ChannelRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ChannelRepositoryUnavailableError');
     }
   });
 
@@ -125,12 +125,12 @@ describe('createChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      createChannel(stub.client, command).pipe(Effect.either)
+      createChannel(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidChannelDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidChannelDataError');
     }
   });
 });

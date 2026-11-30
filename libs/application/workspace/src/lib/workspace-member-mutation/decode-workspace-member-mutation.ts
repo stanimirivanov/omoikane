@@ -16,7 +16,7 @@ export interface WorkspaceMemberMutationCommand {
   readonly reason: string | null;
 }
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 const readInputField = (
   input: unknown,
@@ -40,7 +40,7 @@ export const decodeWorkspaceMemberMutation = <Failure>(
       readInputField(input, 'workspaceId')
     ).pipe(
       Effect.map((value) => value.trim()),
-      Effect.flatMap(Schema.decodeUnknown(WorkspaceIdSchema)),
+      Effect.flatMap(Schema.decodeUnknownEffect(WorkspaceIdSchema)),
       Effect.mapError((cause) => invalidField('workspaceId', cause))
     );
 
@@ -48,7 +48,7 @@ export const decodeWorkspaceMemberMutation = <Failure>(
       readInputField(input, 'profileId')
     ).pipe(
       Effect.map((value) => value.trim()),
-      Effect.flatMap(Schema.decodeUnknown(ProfileIdSchema)),
+      Effect.flatMap(Schema.decodeUnknownEffect(ProfileIdSchema)),
       Effect.mapError((cause) => invalidField('profileId', cause))
     );
 

@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '@omoikane/domain/channel';
 import { ChannelRepositoryUnavailableError } from '../repository';
@@ -30,13 +30,13 @@ describe('listWorkspaceChannels', () => {
     const result = await Effect.runPromise(
       listWorkspaceChannels(workspaceId).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 });

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ChannelRepositoryUnavailableError,
@@ -39,8 +39,12 @@ const restoredChannel = {
 };
 
 const configureStore = (
-  listResult = Either.right([channel]),
-  restoreResult = Either.right(restoredChannel)
+  listResult: Awaited<
+    ReturnType<ChannelApplicationService['listArchivedWorkspaceChannels']>
+  > = Result.succeed([channel]),
+  restoreResult: Awaited<
+    ReturnType<ChannelApplicationService['restoreChannel']>
+  > = Result.succeed(restoredChannel)
 ) => {
   const listArchivedWorkspaceChannels = vi.fn().mockResolvedValue(listResult);
   const restoreChannel = vi.fn().mockResolvedValue(restoreResult);
@@ -77,7 +81,7 @@ describe('ArchivedChannelListStore', () => {
 
   it('presents a safe retryable repository failure', async () => {
     const { store } = configureStore(
-      Either.left(new ChannelRepositoryUnavailableError({ cause: 'offline' }))
+      Result.fail(new ChannelRepositoryUnavailableError({ cause: 'offline' }))
     );
 
     await store.load(workspaceId);
@@ -115,7 +119,7 @@ describe('ArchivedChannelListStore', () => {
     const failure = new ChannelRestoreNotAllowedError({
       channelId: channel.id,
     });
-    const { store } = configureStore(undefined, Either.left(failure));
+    const { store } = configureStore(undefined, Result.fail(failure));
     await store.load(workspaceId);
 
     await expect(store.restore(channel.id)).resolves.toBeNull();
@@ -130,10 +134,10 @@ describe('ArchivedChannelListStore', () => {
 
   it('discards a restoration completion after the workspace changes', async () => {
     let resolveRestoration:
-      | ((result: Either.Either<typeof restoredChannel, never>) => void)
+      | ((result: Result.Result<typeof restoredChannel, never>) => void)
       | undefined;
     const restoration = new Promise<
-      Either.Either<typeof restoredChannel, never>
+      Result.Result<typeof restoredChannel, never>
     >((resolve) => {
       resolveRestoration = resolve;
     });
@@ -141,12 +145,12 @@ describe('ArchivedChannelListStore', () => {
     configured.restoreChannel.mockReturnValueOnce(restoration);
     await configured.store.load(workspaceId);
     configured.listArchivedWorkspaceChannels.mockResolvedValueOnce(
-      Either.right([])
+      Result.succeed([])
     );
 
     const command = configured.store.restore(channel.id);
     await configured.store.load(nextWorkspaceId);
-    resolveRestoration?.(Either.right(restoredChannel));
+    resolveRestoration?.(Result.succeed(restoredChannel));
 
     await expect(command).resolves.toBeNull();
     expect(configured.store.workspaceId()).toBe(nextWorkspaceId);

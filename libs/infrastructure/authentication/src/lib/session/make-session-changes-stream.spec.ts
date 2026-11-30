@@ -48,7 +48,7 @@ describe('makeSessionChangesStream', () => {
 
     const fiber = Effect.runFork(program);
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     authCallback?.('SIGNED_IN', authenticationSession);
 
@@ -56,7 +56,7 @@ describe('makeSessionChangesStream', () => {
 
     authCallback?.('SIGNED_OUT', null);
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     expect(observed).toEqual([
       {
@@ -102,17 +102,17 @@ describe('makeSessionChangesStream', () => {
       },
     });
     const resultPromise = Effect.runPromise(
-      makeSessionChangesStream(client).pipe(Stream.runDrain, Effect.either)
+      makeSessionChangesStream(client).pipe(Stream.runDrain, Effect.result)
     );
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
     authCallback?.('PASSWORD_RECOVERY', null);
 
     const result = await resultPromise;
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'AuthenticationUnavailableError',
         operation: 'observe-session',
       },

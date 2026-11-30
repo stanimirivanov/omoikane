@@ -34,13 +34,13 @@ describe('connectChannelTyping', () => {
         connectChannelTyping(input).pipe(
           Effect.provide(makeChannelTypingServiceLayer({ connect })),
           Effect.scoped,
-          Effect.either
+          Effect.result
         )
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: { _tag: 'InvalidChannelTypingInputError', field: 'channelId' },
+        _tag: 'Failure',
+        failure: { _tag: 'InvalidChannelTypingInputError', field: 'channelId' },
       });
       expect(connect).not.toHaveBeenCalled();
     }

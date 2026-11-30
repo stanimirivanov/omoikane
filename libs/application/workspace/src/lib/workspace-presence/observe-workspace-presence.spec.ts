@@ -1,4 +1,4 @@
-import { Chunk, Effect, Either, Schema, Stream } from 'effect';
+import { Effect, Result, Schema, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
@@ -18,12 +18,12 @@ describe('observeWorkspacePresence', () => {
 
     const snapshots = await Effect.runPromise(
       observeWorkspacePresence({ workspaceId }).pipe(
-        Stream.provideLayer(makeWorkspacePresenceServiceLayer({ observe })),
+        Stream.provide(makeWorkspacePresenceServiceLayer({ observe })),
         Stream.runCollect
       )
     );
 
-    expect(Chunk.toReadonlyArray(snapshots)).toEqual([[profileId]]);
+    expect(snapshots).toEqual([[profileId]]);
     expect(observe).toHaveBeenCalledExactlyOnceWith(workspaceId);
   });
 
@@ -34,15 +34,15 @@ describe('observeWorkspacePresence', () => {
 
       const result = await Effect.runPromise(
         observeWorkspacePresence(input).pipe(
-          Stream.provideLayer(makeWorkspacePresenceServiceLayer({ observe })),
+          Stream.provide(makeWorkspacePresenceServiceLayer({ observe })),
           Stream.runCollect,
-          Effect.either
+          Effect.result
         )
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidWorkspacePresenceInputError',
           field: 'workspaceId',
         });

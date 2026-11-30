@@ -10,21 +10,23 @@ export const makeChannelRepositoryStub = (
       new Error('Unexpected ChannelRepository.changesByWorkspace call in test')
     ),
   archive: () =>
-    Effect.dieMessage('Unexpected ChannelRepository.archive call in test'),
+    Effect.die(new Error('Unexpected ChannelRepository.archive call in test')),
   listByWorkspace: () =>
-    Effect.dieMessage(
-      'Unexpected ChannelRepository.listByWorkspace call in test'
+    Effect.die(
+      new Error('Unexpected ChannelRepository.listByWorkspace call in test')
     ),
   listArchivedByWorkspace: () =>
-    Effect.dieMessage(
-      'Unexpected ChannelRepository.listArchivedByWorkspace call in test'
+    Effect.die(
+      new Error(
+        'Unexpected ChannelRepository.listArchivedByWorkspace call in test'
+      )
     ),
   restore: () =>
-    Effect.dieMessage('Unexpected ChannelRepository.restore call in test'),
+    Effect.die(new Error('Unexpected ChannelRepository.restore call in test')),
   create: () =>
-    Effect.dieMessage('Unexpected ChannelRepository.create call in test'),
+    Effect.die(new Error('Unexpected ChannelRepository.create call in test')),
   update: () =>
-    Effect.dieMessage('Unexpected ChannelRepository.update call in test'),
+    Effect.die(new Error('Unexpected ChannelRepository.update call in test')),
   ...overrides,
 });
 

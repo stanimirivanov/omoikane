@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import {
   getCurrentProfile,
   updateCurrentProfile,
@@ -27,13 +27,13 @@ export class ProfileApplicationService {
    *
    * The session identifier enters the use case as unknown boundary data and is
    * validated before repository access. Expected failures are returned as an
-   * `Either`, so the feature store does not handle rejected Promises.
+   * `Result`, so the feature store does not handle rejected Promises.
    */
   getCurrentProfile(
     userId: string
-  ): Promise<Either.Either<Profile, GetCurrentProfileError>> {
+  ): Promise<Result.Result<Profile, GetCurrentProfileError>> {
     return applicationRuntime.runPromise(
-      getCurrentProfile({ userId }).pipe(Effect.either)
+      getCurrentProfile({ userId }).pipe(Effect.result)
     );
   }
 
@@ -42,9 +42,9 @@ export class ProfileApplicationService {
    */
   updateCurrentProfile(
     input: UpdateCurrentProfileInput
-  ): Promise<Either.Either<Profile, UpdateCurrentProfileError>> {
+  ): Promise<Result.Result<Profile, UpdateCurrentProfileError>> {
     return applicationRuntime.runPromise(
-      updateCurrentProfile(input).pipe(Effect.either)
+      updateCurrentProfile(input).pipe(Effect.result)
     );
   }
 
@@ -55,9 +55,9 @@ export class ProfileApplicationService {
    */
   listCurrentProfiles(
     profileIds: readonly ProfileId[]
-  ): Promise<Either.Either<readonly Profile[], ListCurrentProfilesError>> {
+  ): Promise<Result.Result<readonly Profile[], ListCurrentProfilesError>> {
     return applicationRuntime.runPromise(
-      listCurrentProfiles({ profileIds }).pipe(Effect.either)
+      listCurrentProfiles({ profileIds }).pipe(Effect.result)
     );
   }
 }

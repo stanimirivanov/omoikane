@@ -34,8 +34,8 @@ export type AuthenticationSessionChange =
  * Provider adapters decode external values through this schema, preventing
  * malformed identities from crossing the infrastructure boundary.
  */
-export const AuthenticationSessionSchema: Schema.Schema<AuthenticationSession> =
+export const AuthenticationSessionSchema: Schema.Codec<AuthenticationSession> =
   Schema.Struct({
-    userId: Schema.String.pipe(Schema.pattern(uuidPattern)),
-    email: Schema.NonEmptyTrimmedString,
+    userId: Schema.String.pipe(Schema.check(Schema.isPattern(uuidPattern))),
+    email: Schema.Trimmed.check(Schema.isNonEmpty()),
   });

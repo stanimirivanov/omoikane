@@ -1,12 +1,4 @@
-import {
-  Effect,
-  Either,
-  PubSub,
-  Runtime,
-  Schema,
-  Stream,
-  type Scope,
-} from 'effect';
+import { Effect, Result, PubSub, Schema, Stream, type Scope } from 'effect';
 import {
   ChannelTypingUnavailableError,
   type ChannelTypingConnection,
@@ -36,19 +28,18 @@ export const makeChannelTypingConnection = (
     });
     if (error)
       return yield* new ChannelTypingUnavailableError({ cause: error });
-    const profileId = yield* Schema.decodeUnknown(ProfileIdSchema)(
+    const profileId = yield* Schema.decodeUnknownEffect(ProfileIdSchema)(
       data.user?.id
     ).pipe(
       Effect.mapError((cause) => new ChannelTypingUnavailableError({ cause }))
     );
     const events =
       yield* PubSub.sliding<
-        Either.Either<ChannelTypingEvent, ChannelTypingUnavailableError>
+        Result.Result<ChannelTypingEvent, ChannelTypingUnavailableError>
       >(64);
-    const runtime = yield* Effect.runtime<never>();
 
     const realtimeChannel = yield* Effect.acquireRelease(
-      Effect.async<
+      Effect.callback<
         ReturnType<SupabaseChannelClient['channel']>,
         ChannelTypingUnavailableError
       >((resume) => {
@@ -58,8 +49,9 @@ export const makeChannelTypingConnection = (
             config: { private: true, broadcast: { ack: true, self: false } },
           })
           .on('broadcast', { event: 'typing' }, (payload) => {
-            Runtime.runFork(runtime)(
-              PubSub.publish(events, mapChannelTypingEvent(payload, channelId))
+            PubSub.publishUnsafe(
+              events,
+              mapChannelTypingEvent(payload, channelId)
             );
           })
           .subscribe((status, channelError) => {
@@ -76,10 +68,7 @@ export const makeChannelTypingConnection = (
                   channelError ??
                   new Error(`Realtime channel changed to ${status}.`),
               });
-              if (ready)
-                Runtime.runFork(runtime)(
-                  PubSub.publish(events, Either.left(failure))
-                );
+              if (ready) PubSub.publishUnsafe(events, Result.fail(failure));
               else
                 void client
                   .removeChannel(channel)
@@ -100,9 +89,9 @@ export const makeChannelTypingConnection = (
     return {
       events: Stream.fromPubSub(events).pipe(
         Stream.mapEffect((event) =>
-          Either.match(event, {
-            onLeft: Effect.fail,
-            onRight: Effect.succeed,
+          Result.match(event, {
+            onFailure: Effect.fail,
+            onSuccess: Effect.succeed,
           })
         )
       ),

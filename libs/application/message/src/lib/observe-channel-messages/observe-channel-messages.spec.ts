@@ -1,4 +1,4 @@
-import { Chunk, Effect, Either, Stream } from 'effect';
+import { Effect, Result, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   MessageRepositoryUnavailableError,
@@ -27,12 +27,12 @@ describe('observeChannelMessages', () => {
 
     const changes = await Effect.runPromise(
       observeChannelMessages({ channelId }).pipe(
-        Stream.provideLayer(makeMessageRepositoryLayer(repository)),
+        Stream.provide(makeMessageRepositoryLayer(repository)),
         Stream.runCollect
       )
     );
 
-    expect(Chunk.toReadonlyArray(changes)).toEqual([
+    expect(changes).toEqual([
       {
         kind: 'created',
         message: activeMessage,
@@ -60,15 +60,15 @@ describe('observeChannelMessages', () => {
 
       const result = await Effect.runPromise(
         observeChannelMessages(input).pipe(
-          Stream.provideLayer(makeMessageRepositoryLayer(repository)),
+          Stream.provide(makeMessageRepositoryLayer(repository)),
           Stream.runCollect,
-          Effect.either
+          Effect.result
         )
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left._tag).toBe(
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe(
           'InvalidChannelMessageObservationInputError'
         );
       }
@@ -89,13 +89,13 @@ describe('observeChannelMessages', () => {
 
     const result = await Effect.runPromise(
       observeChannelMessages({ channelId }).pipe(
-        Stream.provideLayer(makeMessageRepositoryLayer(repository)),
+        Stream.provide(makeMessageRepositoryLayer(repository)),
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(repositoryError));
+    expect(result).toEqual(Result.fail(repositoryError));
     expect(repository.findById).not.toHaveBeenCalled();
   });
 
@@ -111,12 +111,12 @@ describe('observeChannelMessages', () => {
 
     const result = await Effect.runPromise(
       observeChannelMessages({ channelId }).pipe(
-        Stream.provideLayer(makeMessageRepositoryLayer(repository)),
+        Stream.provide(makeMessageRepositoryLayer(repository)),
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(repositoryError));
+    expect(result).toEqual(Result.fail(repositoryError));
   });
 });

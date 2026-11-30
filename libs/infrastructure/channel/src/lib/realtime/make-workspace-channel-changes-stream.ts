@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Cause, Queue, Effect, Stream } from 'effect';
 import { ChannelRepositoryUnavailableError } from '@omoikane/application/channel';
 import type { WorkspaceId } from '@omoikane/domain/workspace';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
@@ -18,8 +18,8 @@ export const makeWorkspaceChannelChangesStream = (
   client: SupabaseChannelClient,
   workspaceId: WorkspaceId
 ): Stream.Stream<void, ChannelRepositoryUnavailableError> =>
-  Stream.asyncPush<void, ChannelRepositoryUnavailableError>(
-    (emit) =>
+  Stream.callback<void, ChannelRepositoryUnavailableError>(
+    (queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
           let releasing = false;
@@ -30,12 +30,12 @@ export const makeWorkspaceChannelChangesStream = (
               config: { private: true },
             })
             .on('broadcast', { event: 'changed' }, () => {
-              emit.single(undefined);
+              Queue.offerUnsafe(queue, undefined);
             })
             .subscribe((status, error) => {
               if (status === 'SUBSCRIBED' && !ready) {
                 ready = true;
-                emit.single(undefined);
+                Queue.offerUnsafe(queue, undefined);
                 return;
               }
 
@@ -45,12 +45,15 @@ export const makeWorkspaceChannelChangesStream = (
                 (status === 'CLOSED' && !releasing);
 
               if (failed) {
-                emit.fail(
-                  new ChannelRepositoryUnavailableError({
-                    cause:
-                      error ??
-                      new Error(`Realtime channel changed to ${status}.`),
-                  })
+                Queue.failCauseUnsafe(
+                  queue,
+                  Cause.fail(
+                    new ChannelRepositoryUnavailableError({
+                      cause:
+                        error ??
+                        new Error(`Realtime channel changed to ${status}.`),
+                    })
+                  )
                 );
               }
             });

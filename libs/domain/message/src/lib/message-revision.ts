@@ -6,8 +6,10 @@ import { MessageRevisionIdSchema } from './message-revision-id';
 
 /** Monotonic revision number scoped to one stable message identity. */
 export const MessageRevisionNumberSchema = Schema.Number.pipe(
-  Schema.int(),
-  Schema.between(1, Number.MAX_SAFE_INTEGER),
+  Schema.check(Schema.isInt()),
+  Schema.check(
+    Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER })
+  ),
   Schema.brand('MessageRevisionNumber')
 );
 
@@ -20,7 +22,7 @@ export const MessageRevisionSchema = Schema.Struct({
   versionNumber: MessageRevisionNumberSchema,
   content: MessageContentSchema,
   createdBy: ProfileIdSchema,
-  createdAt: Schema.DateFromSelf,
+  createdAt: Schema.Date,
 });
 
 export type MessageRevision = typeof MessageRevisionSchema.Type;

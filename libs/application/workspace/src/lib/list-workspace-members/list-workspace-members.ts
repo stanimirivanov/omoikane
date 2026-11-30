@@ -35,7 +35,7 @@ export const listWorkspaceMembers = (
   WorkspaceRepository
 > =>
   Effect.gen(function* () {
-    const { workspaceId, after } = yield* Schema.decodeUnknown(
+    const { workspaceId, after } = yield* Schema.decodeUnknownEffect(
       ListWorkspaceMembersInputSchema
     )(input).pipe(
       Effect.mapError(

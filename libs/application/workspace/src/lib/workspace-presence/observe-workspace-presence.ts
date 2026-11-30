@@ -31,7 +31,7 @@ export const observeWorkspacePresence = (
 > =>
   Stream.unwrap(
     Effect.gen(function* () {
-      const workspaceId = yield* Schema.decodeUnknown(WorkspaceIdSchema)(
+      const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceIdSchema)(
         input?.workspaceId
       ).pipe(
         Effect.mapError(

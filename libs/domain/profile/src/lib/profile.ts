@@ -2,7 +2,9 @@ import { Schema } from 'effect';
 import { ProfileIdSchema } from './profile-id';
 import { AvatarUrlSchema } from './avatar-url';
 
-const OptionalUsernameSchema = Schema.NullOr(Schema.NonEmptyTrimmedString);
+const OptionalUsernameSchema = Schema.NullOr(
+  Schema.Trimmed.check(Schema.isNonEmpty())
+);
 const OptionalAvatarUrlSchema = Schema.NullOr(AvatarUrlSchema);
 
 /**
@@ -11,9 +13,9 @@ const OptionalAvatarUrlSchema = Schema.NullOr(AvatarUrlSchema);
 export const ProfileSchema = Schema.Struct({
   id: ProfileIdSchema,
   username: OptionalUsernameSchema,
-  displayName: Schema.NonEmptyTrimmedString,
+  displayName: Schema.Trimmed.check(Schema.isNonEmpty()),
   avatarUrl: OptionalAvatarUrlSchema,
-  status: Schema.Literal('active', 'deactivated', 'banned'),
+  status: Schema.Literals(['active', 'deactivated', 'banned']),
 });
 
 export type Profile = typeof ProfileSchema.Type;

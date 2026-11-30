@@ -10,7 +10,6 @@ export type SupabaseMessageClient = SupabaseClient<Database>;
 /**
  * Infrastructure-only key for the configured Supabase message client.
  */
-export const SupabaseMessageClientTag =
-  Context.GenericTag<SupabaseMessageClient>(
-    '@omoikane/infrastructure/message/SupabaseMessageClient'
-  );
+export const SupabaseMessageClientTag = Context.Service<SupabaseMessageClient>(
+  '@omoikane/infrastructure/message/SupabaseMessageClient'
+);

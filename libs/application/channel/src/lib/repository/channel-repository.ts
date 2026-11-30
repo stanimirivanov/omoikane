@@ -99,6 +99,6 @@ export interface ChannelRepository {
  * Application programs request this key without knowing which persistence
  * technology supplies its implementation.
  */
-export const ChannelRepositoryTag = Context.GenericTag<ChannelRepository>(
+export const ChannelRepositoryTag = Context.Service<ChannelRepository>(
   '@omoikane/application/channel/ChannelRepository'
 );

@@ -2,13 +2,15 @@ import { Schema } from 'effect';
 import { WorkspaceIdSchema } from './workspace-id';
 
 export const WorkspaceNameSchema = Schema.String.pipe(
-  Schema.filter((name) => name.trim().length > 0, {
-    message: () => 'Workspace name must not be blank.',
-  })
+  Schema.check(
+    Schema.makeFilter((name) => name.trim().length > 0, {
+      message: 'Workspace name must not be blank.',
+    })
+  )
 );
 
 export const WorkspaceSlugSchema = Schema.String.pipe(
-  Schema.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  Schema.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/))
 );
 
 /**
@@ -34,7 +36,7 @@ export const ArchivedWorkspaceSchema = Schema.Struct({
   name: WorkspaceNameSchema,
   slug: WorkspaceSlugSchema,
   description: Schema.NullOr(Schema.String),
-  archivedAt: Schema.Date,
+  archivedAt: Schema.DateFromString,
 });
 
 export type ArchivedWorkspace = typeof ArchivedWorkspaceSchema.Type;

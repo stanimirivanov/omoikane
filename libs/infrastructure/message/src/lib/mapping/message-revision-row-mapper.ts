@@ -9,7 +9,7 @@ import { parseRequiredTimestamp } from './parse-required-timestamp';
 
 export type MessageRevisionRow = TableRow<'message_versions'>;
 
-const decodeRevision = Schema.decodeUnknown(MessageRevisionSchema);
+const decodeRevision = Schema.decodeUnknownEffect(MessageRevisionSchema);
 
 /** Validates one persisted revision row as a domain value. */
 export const toMessageRevision = (

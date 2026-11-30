@@ -37,12 +37,12 @@ describe('cancelWorkspaceInvitation', () => {
     });
 
     const result = await Effect.runPromise(
-      cancelWorkspaceInvitation(stub.client, invitationId).pipe(Effect.either)
+      cancelWorkspaceInvitation(stub.client, invitationId).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationDataError' },
     });
   });
 
@@ -53,12 +53,12 @@ describe('cancelWorkspaceInvitation', () => {
     });
 
     const result = await Effect.runPromise(
-      cancelWorkspaceInvitation(stub.client, invitationId).pipe(Effect.either)
+      cancelWorkspaceInvitation(stub.client, invitationId).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspaceInvitationCancellationNotAllowedError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspaceInvitationCancellationNotAllowedError' },
     });
   });
 });

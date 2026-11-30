@@ -1,4 +1,4 @@
-import { Effect, Either, Fiber, Schema, Stream } from 'effect';
+import { Effect, Result, Fiber, Schema, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
@@ -58,10 +58,10 @@ describe('makeWorkspaceChannelChangesStream', () => {
       )
     );
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
     stub.emitStatus('SUBSCRIBED');
     stub.emitBroadcast();
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     expect(observed).toHaveLength(2);
     expect(stub.channel).toHaveBeenCalledExactlyOnceWith(
@@ -90,15 +90,15 @@ describe('makeWorkspaceChannelChangesStream', () => {
         )
       );
 
-      await Effect.runPromise(Effect.yieldNow());
+      await Effect.runPromise(Effect.yieldNow);
       stub.emitStatus(status, new Error('Realtime failed'));
       const result = await Effect.runPromise(
-        Fiber.join(fiber).pipe(Effect.either)
+        Fiber.join(fiber).pipe(Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left._tag).toBe('ChannelRepositoryUnavailableError');
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe('ChannelRepositoryUnavailableError');
       }
       expect(stub.removeChannel).toHaveBeenCalledOnce();
     }

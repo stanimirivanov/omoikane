@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   ChannelCreationNotAllowedError,
@@ -95,12 +95,12 @@ describe('createChannel', () => {
     );
 
     const result = await Effect.runPromise(
-      createChannel(input).pipe(Effect.provide(repositoryLayer), Effect.either)
+      createChannel(input).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidChannelCreationInputError',
         field,
       });
@@ -121,9 +121,9 @@ describe('createChannel', () => {
         workspaceId,
         name: 'General',
         slug: 'general',
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

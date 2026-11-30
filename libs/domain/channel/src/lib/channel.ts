@@ -6,16 +6,18 @@ import { ChannelIdSchema } from './channel-id';
  * Non-blank channel display name accepted by channel projections and commands.
  */
 export const ChannelNameSchema = Schema.String.pipe(
-  Schema.filter((name) => name.trim().length > 0, {
-    message: () => 'Channel name must not be blank.',
-  })
+  Schema.check(
+    Schema.makeFilter((name) => name.trim().length > 0, {
+      message: 'Channel name must not be blank.',
+    })
+  )
 );
 
 /**
  * Lowercase kebab-case channel slug scoped to one workspace.
  */
 export const ChannelSlugSchema = Schema.String.pipe(
-  Schema.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  Schema.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/))
 );
 
 /**
@@ -38,7 +40,7 @@ export const ArchivedChannelSchema = Schema.Struct({
   name: ChannelNameSchema,
   slug: ChannelSlugSchema,
   description: Schema.NullOr(Schema.String),
-  archivedAt: Schema.Date,
+  archivedAt: Schema.DateFromString,
 });
 
 export type ArchivedChannel = typeof ArchivedChannelSchema.Type;

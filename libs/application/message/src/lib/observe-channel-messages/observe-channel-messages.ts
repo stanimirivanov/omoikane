@@ -29,7 +29,7 @@ export const observeChannelMessages = (
 > =>
   Stream.unwrap(
     Effect.gen(function* () {
-      const { channelId } = yield* Schema.decodeUnknown(
+      const { channelId } = yield* Schema.decodeUnknownEffect(
         ObserveChannelMessagesInputSchema
       )(input).pipe(
         Effect.mapError(

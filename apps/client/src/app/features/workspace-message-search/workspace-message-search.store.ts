@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import {
   patchState,
   signalStore,
@@ -85,8 +85,8 @@ export const WorkspaceMessageSearchStore = signalStore(
           return;
         }
 
-        Either.match(result, {
-          onLeft: (error) => {
+        Result.match(result, {
+          onFailure: (error) => {
             patchState(store, {
               results: [],
               status: 'failed',
@@ -96,7 +96,7 @@ export const WorkspaceMessageSearchStore = signalStore(
                   : 'Message search is currently unavailable. Try again.',
             });
           },
-          onRight: (results) => {
+          onSuccess: (results) => {
             patchState(store, {
               results,
               status: 'completed',

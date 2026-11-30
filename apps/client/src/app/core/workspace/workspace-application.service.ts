@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import {
   acceptWorkspaceInvitation,
   archiveWorkspace,
@@ -71,7 +71,7 @@ import { applicationRuntime } from '../effect/application-runtime';
  *
  * The application use case remains a lazy Effect. This service runs it through
  * the shared managed runtime and exposes an Angular-friendly Promise. Turning
- * the typed failure channel into `Either` keeps expected repository failures
+ * the typed failure channel into `Result` keeps expected repository failures
  * as values instead of rejected Promises.
  */
 @Injectable({
@@ -83,18 +83,18 @@ export class WorkspaceApplicationService {
    */
   archiveWorkspace(
     input: ArchiveWorkspaceInput
-  ): Promise<Either.Either<void, ArchiveWorkspaceError>> {
+  ): Promise<Result.Result<void, ArchiveWorkspaceError>> {
     return applicationRuntime.runPromise(
-      archiveWorkspace(input).pipe(Effect.either)
+      archiveWorkspace(input).pipe(Effect.result)
     );
   }
 
   /** Restores one archived workspace using provider-session authorization. */
   restoreWorkspace(
     input: RestoreWorkspaceInput
-  ): Promise<Either.Either<Workspace, RestoreWorkspaceError>> {
+  ): Promise<Result.Result<Workspace, RestoreWorkspaceError>> {
     return applicationRuntime.runPromise(
-      restoreWorkspace(input).pipe(Effect.either)
+      restoreWorkspace(input).pipe(Effect.result)
     );
   }
 
@@ -102,19 +102,19 @@ export class WorkspaceApplicationService {
    * Lists active workspaces visible to the authenticated user.
    */
   listAccessibleWorkspaces(): Promise<
-    Either.Either<readonly Workspace[], WorkspaceRepositoryReadError>
+    Result.Result<readonly Workspace[], WorkspaceRepositoryReadError>
   > {
     return applicationRuntime.runPromise(
-      listAccessibleWorkspaces.pipe(Effect.either)
+      listAccessibleWorkspaces.pipe(Effect.result)
     );
   }
 
   /** Lists archived workspaces without admitting them to active navigation. */
   listArchivedWorkspaces(): Promise<
-    Either.Either<readonly ArchivedWorkspace[], WorkspaceRepositoryReadError>
+    Result.Result<readonly ArchivedWorkspace[], WorkspaceRepositoryReadError>
   > {
     return applicationRuntime.runPromise(
-      listArchivedWorkspaces.pipe(Effect.either)
+      listArchivedWorkspaces.pipe(Effect.result)
     );
   }
 
@@ -135,7 +135,7 @@ export class WorkspaceApplicationService {
           onWorkspaces(workspaces);
         })
       ),
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           onError(error);
         })
@@ -170,7 +170,7 @@ export class WorkspaceApplicationService {
           onPresence(profileIds);
         })
       ),
-      Effect.catchAll((error) =>
+      Effect.catch((error) =>
         Effect.sync(() => {
           onError(error);
         })
@@ -189,9 +189,9 @@ export class WorkspaceApplicationService {
   listWorkspaceMembers(
     workspaceId: WorkspaceId,
     after?: WorkspaceMemberCursor
-  ): Promise<Either.Either<WorkspaceMemberPage, ListWorkspaceMembersError>> {
+  ): Promise<Result.Result<WorkspaceMemberPage, ListWorkspaceMembersError>> {
     return applicationRuntime.runPromise(
-      listWorkspaceMembers({ workspaceId, after }).pipe(Effect.either)
+      listWorkspaceMembers({ workspaceId, after }).pipe(Effect.result)
     );
   }
 
@@ -200,9 +200,9 @@ export class WorkspaceApplicationService {
    */
   leaveWorkspace(
     input: LeaveWorkspaceInput
-  ): Promise<Either.Either<void, LeaveWorkspaceError>> {
+  ): Promise<Result.Result<void, LeaveWorkspaceError>> {
     return applicationRuntime.runPromise(
-      leaveWorkspace(input).pipe(Effect.either)
+      leaveWorkspace(input).pipe(Effect.result)
     );
   }
 
@@ -211,9 +211,9 @@ export class WorkspaceApplicationService {
    */
   changeWorkspaceMemberRole(
     input: ChangeWorkspaceMemberRoleInput
-  ): Promise<Either.Either<WorkspaceMember, ChangeWorkspaceMemberRoleError>> {
+  ): Promise<Result.Result<WorkspaceMember, ChangeWorkspaceMemberRoleError>> {
     return applicationRuntime.runPromise(
-      changeWorkspaceMemberRole(input).pipe(Effect.either)
+      changeWorkspaceMemberRole(input).pipe(Effect.result)
     );
   }
 
@@ -222,9 +222,9 @@ export class WorkspaceApplicationService {
    */
   removeWorkspaceMember(
     input: RemoveWorkspaceMemberInput
-  ): Promise<Either.Either<void, RemoveWorkspaceMemberError>> {
+  ): Promise<Result.Result<void, RemoveWorkspaceMemberError>> {
     return applicationRuntime.runPromise(
-      removeWorkspaceMember(input).pipe(Effect.either)
+      removeWorkspaceMember(input).pipe(Effect.result)
     );
   }
 
@@ -233,9 +233,9 @@ export class WorkspaceApplicationService {
    */
   suspendWorkspaceMember(
     input: SuspendWorkspaceMemberInput
-  ): Promise<Either.Either<void, SuspendWorkspaceMemberError>> {
+  ): Promise<Result.Result<void, SuspendWorkspaceMemberError>> {
     return applicationRuntime.runPromise(
-      suspendWorkspaceMember(input).pipe(Effect.either)
+      suspendWorkspaceMember(input).pipe(Effect.result)
     );
   }
 
@@ -244,9 +244,9 @@ export class WorkspaceApplicationService {
    */
   createWorkspace(
     input: CreateWorkspaceInput
-  ): Promise<Either.Either<Workspace, CreateWorkspaceError>> {
+  ): Promise<Result.Result<Workspace, CreateWorkspaceError>> {
     return applicationRuntime.runPromise(
-      createWorkspace(input).pipe(Effect.either)
+      createWorkspace(input).pipe(Effect.result)
     );
   }
 
@@ -255,9 +255,9 @@ export class WorkspaceApplicationService {
    */
   updateWorkspace(
     input: UpdateWorkspaceInput
-  ): Promise<Either.Either<Workspace, UpdateWorkspaceError>> {
+  ): Promise<Result.Result<Workspace, UpdateWorkspaceError>> {
     return applicationRuntime.runPromise(
-      updateWorkspace(input).pipe(Effect.either)
+      updateWorkspace(input).pipe(Effect.result)
     );
   }
 
@@ -265,40 +265,40 @@ export class WorkspaceApplicationService {
   inviteWorkspaceMemberByUsername(
     input: InviteWorkspaceMemberByUsernameInput
   ): Promise<
-    Either.Either<WorkspaceInvitation, InviteWorkspaceMemberByUsernameError>
+    Result.Result<WorkspaceInvitation, InviteWorkspaceMemberByUsernameError>
   > {
     return applicationRuntime.runPromise(
-      inviteWorkspaceMemberByUsername(input).pipe(Effect.either)
+      inviteWorkspaceMemberByUsername(input).pipe(Effect.result)
     );
   }
 
   /** Lists pending invitations addressed to the authenticated user. */
   listPendingWorkspaceInvitations(): Promise<
-    Either.Either<
+    Result.Result<
       readonly PendingWorkspaceInvitation[],
       WorkspaceInvitationRepositoryReadError
     >
   > {
     return applicationRuntime.runPromise(
-      listPendingWorkspaceInvitations.pipe(Effect.either)
+      listPendingWorkspaceInvitations.pipe(Effect.result)
     );
   }
 
   /** Accepts one pending invitation as its authenticated recipient. */
   acceptWorkspaceInvitation(
     input: AcceptWorkspaceInvitationInput
-  ): Promise<Either.Either<WorkspaceMember, AcceptWorkspaceInvitationError>> {
+  ): Promise<Result.Result<WorkspaceMember, AcceptWorkspaceInvitationError>> {
     return applicationRuntime.runPromise(
-      acceptWorkspaceInvitation(input).pipe(Effect.either)
+      acceptWorkspaceInvitation(input).pipe(Effect.result)
     );
   }
 
   /** Declines one pending invitation as its authenticated recipient. */
   declineWorkspaceInvitation(
     input: DeclineWorkspaceInvitationInput
-  ): Promise<Either.Either<void, DeclineWorkspaceInvitationError>> {
+  ): Promise<Result.Result<void, DeclineWorkspaceInvitationError>> {
     return applicationRuntime.runPromise(
-      declineWorkspaceInvitation(input).pipe(Effect.either)
+      declineWorkspaceInvitation(input).pipe(Effect.result)
     );
   }
 
@@ -306,22 +306,22 @@ export class WorkspaceApplicationService {
   listPendingWorkspaceInvitationsForOwner(
     input: ListPendingWorkspaceInvitationsForOwnerInput
   ): Promise<
-    Either.Either<
+    Result.Result<
       readonly PendingWorkspaceInvitationForOwner[],
       ListPendingWorkspaceInvitationsForOwnerError
     >
   > {
     return applicationRuntime.runPromise(
-      listPendingWorkspaceInvitationsForOwner(input).pipe(Effect.either)
+      listPendingWorkspaceInvitationsForOwner(input).pipe(Effect.result)
     );
   }
 
   /** Cancels one pending invitation using its workspace owner's authority. */
   cancelWorkspaceInvitation(
     input: CancelWorkspaceInvitationInput
-  ): Promise<Either.Either<void, CancelWorkspaceInvitationError>> {
+  ): Promise<Result.Result<void, CancelWorkspaceInvitationError>> {
     return applicationRuntime.runPromise(
-      cancelWorkspaceInvitation(input).pipe(Effect.either)
+      cancelWorkspaceInvitation(input).pipe(Effect.result)
     );
   }
 }

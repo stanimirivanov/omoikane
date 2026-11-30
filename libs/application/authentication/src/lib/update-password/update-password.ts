@@ -14,7 +14,7 @@ export interface UpdatePasswordInput {
   readonly passwordConfirmation: string;
 }
 
-const PasswordSchema = Schema.String.pipe(Schema.minLength(1));
+const PasswordSchema = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
 const readInputField = (
   input: unknown,
@@ -35,16 +35,16 @@ export const updatePassword = (
   input: UpdatePasswordInput
 ): Effect.Effect<void, AuthenticationError, AuthenticationService> =>
   Effect.gen(function* () {
-    const password = yield* Schema.decodeUnknown(PasswordSchema)(
+    const password = yield* Schema.decodeUnknownEffect(PasswordSchema)(
       readInputField(input, 'password')
     ).pipe(
       Effect.mapError(
         () => new InvalidPasswordUpdateInputError({ field: 'password' })
       )
     );
-    const passwordConfirmation = yield* Schema.decodeUnknown(PasswordSchema)(
-      readInputField(input, 'passwordConfirmation')
-    ).pipe(
+    const passwordConfirmation = yield* Schema.decodeUnknownEffect(
+      PasswordSchema
+    )(readInputField(input, 'passwordConfirmation')).pipe(
       Effect.mapError(
         () =>
           new InvalidPasswordUpdateInputError({

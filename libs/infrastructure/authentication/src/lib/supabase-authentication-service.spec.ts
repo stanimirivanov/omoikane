@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { makeSupabaseAuthenticationService } from './supabase-authentication-service';
 import {
@@ -110,16 +110,16 @@ describe('makeSupabaseAuthenticationService', () => {
           email: 'owner@omoikane.local',
           password: 'wrong-password',
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
-    Either.match(result, {
-      onLeft: (error) => {
+    Result.match(result, {
+      onFailure: (error) => {
         expect(error).toMatchObject({
           _tag: 'InvalidCredentialsError',
         });
       },
-      onRight: () => {
+      onSuccess: () => {
         throw new Error('Expected sign-in to fail.');
       },
     });
@@ -242,12 +242,12 @@ describe('makeSupabaseAuthenticationService', () => {
           email: 'new-user@example.com',
           redirectUrl: 'http://localhost:4200/',
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'ConfirmationEmailResendRateLimitedError' },
+      _tag: 'Failure',
+      failure: { _tag: 'ConfirmationEmailResendRateLimitedError' },
     });
   });
 
@@ -267,12 +267,12 @@ describe('makeSupabaseAuthenticationService', () => {
           email: 'owner@omoikane.local',
           password: 'Password123!',
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'AccountAlreadyRegisteredError',
       });
     }
@@ -294,12 +294,12 @@ describe('makeSupabaseAuthenticationService', () => {
           email: 'new-user@example.com',
           password: 'Password123!',
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'AuthenticationUnavailableError',
         operation: 'sign-up',
       });
@@ -344,12 +344,12 @@ describe('makeSupabaseAuthenticationService', () => {
           email: 'owner@example.com',
           redirectUrl: 'http://localhost:4200/',
         })
-        .pipe(Effect.either)
+        .pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('PasswordResetRateLimitedError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('PasswordResetRateLimitedError');
     }
   });
 
@@ -380,12 +380,12 @@ describe('makeSupabaseAuthenticationService', () => {
     );
 
     const result = await Effect.runPromise(
-      service.updatePassword('weak').pipe(Effect.either)
+      service.updatePassword('weak').pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidPasswordUpdateInputError',
         field: 'password',
       });

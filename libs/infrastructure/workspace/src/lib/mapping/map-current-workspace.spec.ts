@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { currentWorkspaceRow } from '../testing';
 import { mapCurrentWorkspace } from './map-current-workspace';
@@ -22,13 +22,13 @@ describe('mapCurrentWorkspace', () => {
       mapCurrentWorkspace({
         ...currentWorkspaceRow,
         workspace_id: null,
-      }).pipe(Effect.either)
+      }).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
 
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceDataError');
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceDataError');
     }
   });
 });

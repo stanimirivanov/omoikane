@@ -8,8 +8,8 @@ export interface EmailPasswordCredentials {
 
 export type EmailPasswordCredentialField = keyof EmailPasswordCredentials;
 
-const EmailSchema = Schema.Trim.pipe(Schema.nonEmptyString());
-const PasswordSchema = Schema.String.pipe(Schema.minLength(1));
+const EmailSchema = Schema.Trim.pipe(Schema.check(Schema.isNonEmpty()));
+const PasswordSchema = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
 const readCredential = (
   input: unknown,
@@ -31,11 +31,11 @@ export const decodeEmailPasswordCredentials = <Error>(
   onInvalidField: (field: EmailPasswordCredentialField) => Error
 ): Effect.Effect<EmailPasswordCredentials, Error> =>
   Effect.gen(function* () {
-    const email = yield* Schema.decodeUnknown(EmailSchema)(
+    const email = yield* Schema.decodeUnknownEffect(EmailSchema)(
       readCredential(input, 'email')
     ).pipe(Effect.mapError(() => onInvalidField('email')));
 
-    const password = yield* Schema.decodeUnknown(PasswordSchema)(
+    const password = yield* Schema.decodeUnknownEffect(PasswordSchema)(
       readCredential(input, 'password')
     ).pipe(Effect.mapError(() => onInvalidField('password')));
 

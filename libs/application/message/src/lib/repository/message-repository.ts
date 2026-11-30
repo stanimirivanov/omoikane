@@ -165,6 +165,6 @@ export interface MessageRepository {
  * Effect service identifier used by application use cases to request a
  * `MessageRepository` without depending on its infrastructure implementation.
  */
-export const MessageRepositoryTag = Context.GenericTag<MessageRepository>(
+export const MessageRepositoryTag = Context.Service<MessageRepository>(
   '@omoikane/application/message/MessageRepository'
 );

@@ -10,7 +10,7 @@ import { mapChannelCreateError, mapChannelRepositoryError } from '../errors';
 import { toCreateChannelArgs } from '../mapping';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
 
-const decodeChannelId = Schema.decodeUnknown(ChannelIdSchema);
+const decodeChannelId = Schema.decodeUnknownEffect(ChannelIdSchema);
 
 /**
  * Executes the transactional channel-creation RPC and validates its returned

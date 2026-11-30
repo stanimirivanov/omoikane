@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { decodeEmailRedirectRequest } from './email-redirect-request';
 
@@ -45,13 +45,13 @@ describe('decodeEmailRedirectRequest', () => {
   ])('rejects invalid $field input', async ({ input, field }) => {
     const result = await Effect.runPromise(
       decodeEmailRedirectRequest(input, (invalidField) => invalidField).pipe(
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(field);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(field);
     }
   });
 });

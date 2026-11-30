@@ -7,7 +7,7 @@ import {
 } from './edit-message-error';
 import type { EditMessageInput } from './edit-message-input';
 
-const decodeMessageContent = Schema.decodeUnknown(MessageContentSchema);
+const decodeMessageContent = Schema.decodeUnknownEffect(MessageContentSchema);
 
 /**
  * Edits an existing message and returns its updated current projection.

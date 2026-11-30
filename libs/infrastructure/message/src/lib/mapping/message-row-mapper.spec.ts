@@ -89,12 +89,12 @@ describe('message row mapper', () => {
       message_id: null,
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
 
-    if (result._tag === 'Left') {
-      expect(result.left._tag).toBe('MessageRowMappingError');
+    if (result._tag === 'Failure') {
+      expect(result.failure._tag).toBe('MessageRowMappingError');
     }
   });
 
@@ -104,9 +104,9 @@ describe('message row mapper', () => {
       author_user_id: null,
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 
   it('rejects an active row without content', async () => {
@@ -115,9 +115,9 @@ describe('message row mapper', () => {
       content: null,
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 
   it('rejects an unsupported status', async () => {
@@ -126,12 +126,12 @@ describe('message row mapper', () => {
       message_status: 'archived',
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
 
-    if (result._tag === 'Left') {
-      expect(result.left._tag).toBe('MessageRowMappingError');
+    if (result._tag === 'Failure') {
+      expect(result.failure._tag).toBe('MessageRowMappingError');
     }
   });
 
@@ -143,9 +143,9 @@ describe('message row mapper', () => {
       deleted_at: null,
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 
   it('rejects an invalid creation timestamp', async () => {
@@ -154,9 +154,9 @@ describe('message row mapper', () => {
       created_at: 'not-a-date',
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 
   it('rejects an edited row with an invalid edit timestamp', async () => {
@@ -166,9 +166,9 @@ describe('message row mapper', () => {
       version_created_at: 'invalid-date',
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 
   it('rejects a deleted row with an invalid deletion timestamp', async () => {
@@ -179,8 +179,8 @@ describe('message row mapper', () => {
       deleted_at: 'invalid-date',
     };
 
-    const result = await Effect.runPromise(Effect.either(toMessage(row)));
+    const result = await Effect.runPromise(Effect.result(toMessage(row)));
 
-    expect(result._tag).toBe('Left');
+    expect(result._tag).toBe('Failure');
   });
 });

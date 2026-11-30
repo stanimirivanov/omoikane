@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileApplicationService } from '@client/core/profile/profile-application.service';
 import { WorkspaceApplicationService } from '@client/core/workspace/workspace-application.service';
@@ -71,7 +71,7 @@ describe('AuthenticationShellComponent', () => {
           provide: ProfileApplicationService,
           useValue: {
             getCurrentProfile: vi.fn().mockResolvedValue(
-              Either.right({
+              Result.succeed({
                 id: '00000000-0000-4000-8000-000000000001',
                 username: 'owner',
                 displayName: 'Workspace Owner',
@@ -88,11 +88,13 @@ describe('AuthenticationShellComponent', () => {
             observeAccessibleWorkspaces: vi.fn(() => vi.fn()),
             listAccessibleWorkspaces: vi
               .fn()
-              .mockResolvedValue(Either.right([])),
-            listArchivedWorkspaces: vi.fn().mockResolvedValue(Either.right([])),
+              .mockResolvedValue(Result.succeed([])),
+            listArchivedWorkspaces: vi
+              .fn()
+              .mockResolvedValue(Result.succeed([])),
             listPendingWorkspaceInvitations: vi
               .fn()
-              .mockResolvedValue(Either.right([])),
+              .mockResolvedValue(Result.succeed([])),
           },
         },
       ],

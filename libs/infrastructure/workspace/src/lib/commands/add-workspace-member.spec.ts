@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { AddWorkspaceMemberCommand } from '@omoikane/application/workspace';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
@@ -78,12 +78,12 @@ describe('addWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      addWorkspaceMember(stub.client, command).pipe(Effect.either)
+      addWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: tag,
         workspaceId: command.workspaceId,
       });
@@ -97,12 +97,12 @@ describe('addWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      addWorkspaceMember(stub.client, command).pipe(Effect.either)
+      addWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
   });
 
@@ -110,12 +110,12 @@ describe('addWorkspaceMember', () => {
     const stub = makeWorkspaceCommandClientStub({ data: null, error: null });
 
     const result = await Effect.runPromise(
-      addWorkspaceMember(stub.client, command).pipe(Effect.either)
+      addWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceMemberDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceMemberDataError');
     }
   });
 
@@ -126,12 +126,12 @@ describe('addWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      addWorkspaceMember(stub.client, command).pipe(Effect.either)
+      addWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidWorkspaceMemberDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidWorkspaceMemberDataError');
     }
   });
 });

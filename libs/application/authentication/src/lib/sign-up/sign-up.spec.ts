@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { AccountAlreadyRegisteredError } from '../authentication-error';
 import {
@@ -57,12 +57,12 @@ describe('signUp', () => {
       signUp({
         email: 'existing@example.com',
         password: 'Password123!',
-      }).pipe(Effect.provide(serviceLayer), Effect.either)
+      }).pipe(Effect.provide(serviceLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toBe(failure);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toBe(failure);
     }
   });
 
@@ -80,13 +80,13 @@ describe('signUp', () => {
       const result = await Effect.runPromise(
         signUp({ email, password }).pipe(
           Effect.provide(serviceLayer),
-          Effect.either
+          Effect.result
         )
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidSignUpInputError',
           field,
         });
@@ -118,13 +118,13 @@ describe('signUp', () => {
       const result = await Effect.runPromise(
         signUpExternalInput(input).pipe(
           Effect.provide(serviceLayer),
-          Effect.either
+          Effect.result
         )
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left).toMatchObject({
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure).toMatchObject({
           _tag: 'InvalidSignUpInputError',
           field,
         });

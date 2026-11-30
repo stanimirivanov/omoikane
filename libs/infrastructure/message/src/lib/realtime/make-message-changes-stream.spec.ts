@@ -1,4 +1,4 @@
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseMessageClient } from '../supabase-message-client';
 import { channelId, messageId } from '../testing';
@@ -55,7 +55,7 @@ describe('makeMessageChangesStream', () => {
     );
     const fiber = Effect.runFork(program);
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     stub.emitChange({
       eventType: 'INSERT',
@@ -65,7 +65,7 @@ describe('makeMessageChangesStream', () => {
       },
     });
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     expect(observed).toEqual([
       {
@@ -102,17 +102,17 @@ describe('makeMessageChangesStream', () => {
         makeMessageChangesStream(stub.client, channelId).pipe(Stream.runDrain)
       );
 
-      await Effect.runPromise(Effect.yieldNow());
+      await Effect.runPromise(Effect.yieldNow);
 
       stub.emitStatus(status, new Error('Realtime failed'));
 
       const result = await Effect.runPromise(
-        Fiber.join(fiber).pipe(Effect.either)
+        Fiber.join(fiber).pipe(Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left._tag).toBe('MessageRepositoryUnavailableError');
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe('MessageRepositoryUnavailableError');
       }
       expect(stub.removeChannel).toHaveBeenCalledOnce();
     }
@@ -124,16 +124,16 @@ describe('makeMessageChangesStream', () => {
       makeMessageChangesStream(stub.client, channelId).pipe(Stream.runDrain)
     );
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
     stub.emitChange({ eventType: 'DELETE', new: {} });
 
     const result = await Effect.runPromise(
-      Fiber.join(fiber).pipe(Effect.either)
+      Fiber.join(fiber).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidMessageDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidMessageDataError');
     }
     expect(stub.removeChannel).toHaveBeenCalledOnce();
   });

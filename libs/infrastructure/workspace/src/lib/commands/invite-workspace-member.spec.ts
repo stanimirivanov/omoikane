@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { InviteWorkspaceMemberCommand } from '@omoikane/application/workspace';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
@@ -63,12 +63,12 @@ describe('inviteWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      inviteWorkspaceMember(stub.client, command).pipe(Effect.either)
+      inviteWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe(tag);
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe(tag);
     }
   });
 
@@ -79,11 +79,11 @@ describe('inviteWorkspaceMember', () => {
     });
 
     const result = await Effect.runPromise(
-      inviteWorkspaceMember(stub.client, command).pipe(Effect.either)
+      inviteWorkspaceMember(stub.client, command).pipe(Effect.result)
     );
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationDataError' },
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Effect, Either, Stream } from 'effect';
+import { Cause, Queue, Effect, Result, Stream } from 'effect';
 import {
   AuthenticationUnavailableError,
   type AuthenticationError,
@@ -17,8 +17,8 @@ import { mapAuthenticationSession } from '../mapping/map-authentication-session'
 export const makeSessionChangesStream = (
   client: SupabaseAuthenticationClient
 ): Stream.Stream<AuthenticationSessionChange, AuthenticationError> =>
-  Stream.asyncPush<AuthenticationSessionChange, AuthenticationError>(
-    (emit) =>
+  Stream.callback<AuthenticationSessionChange, AuthenticationError>(
+    (queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
           const {
@@ -26,29 +26,33 @@ export const makeSessionChangesStream = (
           } = client.auth.onAuthStateChange((event, session) => {
             if (session === null) {
               if (event === 'PASSWORD_RECOVERY') {
-                emit.fail(
-                  new AuthenticationUnavailableError({
-                    operation: 'observe-session',
-                    cause: new Error(
-                      'Password recovery event did not include a session.'
-                    ),
-                  })
+                Queue.failCauseUnsafe(
+                  queue,
+                  Cause.fail(
+                    new AuthenticationUnavailableError({
+                      operation: 'observe-session',
+                      cause: new Error(
+                        'Password recovery event did not include a session.'
+                      ),
+                    })
+                  )
                 );
                 return;
               }
 
-              emit.single({ type: 'session', session: null });
+              Queue.offerUnsafe(queue, { type: 'session', session: null });
               return;
             }
 
             const mapped = mapAuthenticationSession(session, 'observe-session');
 
-            Either.match(mapped, {
-              onLeft: (error) => {
-                emit.fail(error);
+            Result.match(mapped, {
+              onFailure: (error) => {
+                Queue.failCauseUnsafe(queue, Cause.fail(error));
               },
-              onRight: (authenticationSession) => {
-                emit.single(
+              onSuccess: (authenticationSession) => {
+                Queue.offerUnsafe(
+                  queue,
                   event === 'PASSWORD_RECOVERY'
                     ? {
                         type: 'password-recovery',

@@ -1,4 +1,4 @@
-import { Chunk, Effect, Schema, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
 import type { SupabaseWorkspaceClient } from '../supabase-workspace-client';
@@ -70,7 +70,7 @@ describe('makeWorkspacePresenceStream', () => {
     );
     stub.emitSync({ [profileId]: [{ onlineAt: 'now' }] });
 
-    expect(Chunk.toReadonlyArray(await collected)).toEqual([[profileId]]);
+    expect(await collected).toEqual([[profileId]]);
     expect(stub.channel).toHaveBeenCalledExactlyOnceWith(
       `workspace-presence:${workspaceId}`,
       {
@@ -90,7 +90,7 @@ describe('makeWorkspacePresenceStream', () => {
     const result = Effect.runPromise(
       makeWorkspacePresenceStream(stub.client, workspaceId).pipe(
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
@@ -98,8 +98,8 @@ describe('makeWorkspacePresenceStream', () => {
     stub.emitStatus('CHANNEL_ERROR', new Error('denied'));
 
     await expect(result).resolves.toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspacePresenceUnavailableError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspacePresenceUnavailableError' },
     });
     expect(stub.removeChannel).toHaveBeenCalledExactlyOnceWith(
       stub.realtimeChannel
@@ -111,7 +111,7 @@ describe('makeWorkspacePresenceStream', () => {
     const result = Effect.runPromise(
       makeWorkspacePresenceStream(stub.client, workspaceId).pipe(
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
@@ -119,8 +119,8 @@ describe('makeWorkspacePresenceStream', () => {
     stub.emitStatus('SUBSCRIBED');
 
     await expect(result).resolves.toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspacePresenceUnavailableError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspacePresenceUnavailableError' },
     });
     expect(stub.removeChannel).toHaveBeenCalledExactlyOnceWith(
       stub.realtimeChannel

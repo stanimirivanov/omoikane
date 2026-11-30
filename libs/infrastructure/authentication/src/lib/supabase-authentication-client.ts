@@ -85,6 +85,6 @@ export interface SupabaseAuthenticationClient {
  * The Angular runtime provides the configured browser client under this Tag.
  */
 export const SupabaseAuthenticationClientTag =
-  Context.GenericTag<SupabaseAuthenticationClient>(
+  Context.Service<SupabaseAuthenticationClient>(
     '@omoikane/infrastructure/authentication/SupabaseAuthenticationClient'
   );

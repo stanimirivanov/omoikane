@@ -25,6 +25,9 @@ test(
       await messages.editMessage(original, replacement);
       await expect(messages.message(replacement)).toBeVisible();
       await messages.openEditHistory(replacement);
+      await expect(
+        messages.editHistory(replacement).getByText(original, { exact: true })
+      ).toBeVisible();
       await guide.finish();
     } catch (error: unknown) {
       await guide.abort();

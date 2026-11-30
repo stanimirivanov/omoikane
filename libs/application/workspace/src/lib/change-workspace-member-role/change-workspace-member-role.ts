@@ -16,7 +16,7 @@ import {
   type WorkspaceMemberRoleChangeField,
 } from './change-workspace-member-role-error';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 const readInputField = (
   input: unknown,
@@ -29,11 +29,11 @@ const readInputField = (
 const decodeField = <A>(
   input: unknown,
   field: WorkspaceMemberRoleChangeField,
-  schema: Schema.Schema<A, string>
+  schema: Schema.Codec<A, string>
 ): Effect.Effect<A, InvalidWorkspaceMemberRoleChangeInputError> =>
   decodeString(readInputField(input, field)).pipe(
     Effect.map((value) => value.trim()),
-    Effect.flatMap(Schema.decodeUnknown(schema)),
+    Effect.flatMap(Schema.decodeUnknownEffect(schema)),
     Effect.mapError(
       (cause) =>
         new InvalidWorkspaceMemberRoleChangeInputError({ field, cause })
@@ -60,7 +60,7 @@ export const changeWorkspaceMemberRole = (
       profileId: yield* decodeField(input, 'profileId', ProfileIdSchema),
       role: yield* decodeString(readInputField(input, 'role')).pipe(
         Effect.map((value) => value.trim().toLowerCase()),
-        Effect.flatMap(Schema.decodeUnknown(WorkspaceMemberRoleSchema)),
+        Effect.flatMap(Schema.decodeUnknownEffect(WorkspaceMemberRoleSchema)),
         Effect.mapError(
           (cause) =>
             new InvalidWorkspaceMemberRoleChangeInputError({

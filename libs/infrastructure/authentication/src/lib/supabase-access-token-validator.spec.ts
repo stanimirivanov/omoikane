@@ -1,5 +1,5 @@
 import type { AuthError, User } from '@supabase/supabase-js';
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseAccessTokenClient } from './supabase-access-token-client';
 import { makeSupabaseAccessTokenValidator } from './supabase-access-token-validator';
@@ -43,12 +43,12 @@ describe('makeSupabaseAccessTokenValidator', () => {
       );
 
       const result = await Effect.runPromise(
-        validator.validate('secret-token').pipe(Effect.either)
+        validator.validate('secret-token').pipe(Effect.result)
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: { _tag: 'InvalidAccessTokenError' },
+        _tag: 'Failure',
+        failure: { _tag: 'InvalidAccessTokenError' },
       });
     }
   );
@@ -60,16 +60,16 @@ describe('makeSupabaseAccessTokenValidator', () => {
     );
 
     const result = await Effect.runPromise(
-      validator.validate('must-not-escape').pipe(Effect.either)
+      validator.validate('must-not-escape').pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'AccessTokenValidationUnavailableError',
         cause,
       });
-      expect(JSON.stringify(result.left)).not.toContain('must-not-escape');
+      expect(JSON.stringify(result.failure)).not.toContain('must-not-escape');
     }
   });
 

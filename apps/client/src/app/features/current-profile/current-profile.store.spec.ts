@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -26,8 +26,8 @@ const profile: Profile = {
 };
 
 const configureStore = (
-  getCurrentProfile = vi.fn().mockResolvedValue(Either.right(profile)),
-  updateCurrentProfile = vi.fn().mockResolvedValue(Either.right(profile))
+  getCurrentProfile = vi.fn().mockResolvedValue(Result.succeed(profile)),
+  updateCurrentProfile = vi.fn().mockResolvedValue(Result.succeed(profile))
 ) => {
   TestBed.configureTestingModule({
     providers: [
@@ -73,8 +73,8 @@ describe('CurrentProfileStore', () => {
     });
     const getCurrentProfile = vi
       .fn()
-      .mockResolvedValueOnce(Either.left(failure))
-      .mockResolvedValueOnce(Either.right(profile));
+      .mockResolvedValueOnce(Result.fail(failure))
+      .mockResolvedValueOnce(Result.succeed(profile));
     const { store } = configureStore(getCurrentProfile);
 
     await store.load(userId);
@@ -92,9 +92,9 @@ describe('CurrentProfileStore', () => {
 
   it('ignores a stale result after the session identity changes', async () => {
     let resolveFirst:
-      | ((result: Either.Either<Profile, never>) => void)
+      | ((result: Result.Result<Profile, never>) => void)
       | undefined;
-    const firstResult = new Promise<Either.Either<Profile, never>>(
+    const firstResult = new Promise<Result.Result<Profile, never>>(
       (resolve) => {
         resolveFirst = resolve;
       }
@@ -108,12 +108,12 @@ describe('CurrentProfileStore', () => {
     const getCurrentProfile = vi
       .fn()
       .mockReturnValueOnce(firstResult)
-      .mockResolvedValueOnce(Either.right(nextProfile));
+      .mockResolvedValueOnce(Result.succeed(nextProfile));
     const { store } = configureStore(getCurrentProfile);
 
     const oldLoad = store.load(userId);
     await store.load(nextUserId);
-    resolveFirst?.(Either.right(profile));
+    resolveFirst?.(Result.succeed(profile));
     await oldLoad;
 
     expect(store.userId()).toBe(nextUserId);
@@ -128,9 +128,9 @@ describe('CurrentProfileStore', () => {
     };
     const updateCurrentProfile = vi
       .fn()
-      .mockResolvedValue(Either.right(updatedProfile));
+      .mockResolvedValue(Result.succeed(updatedProfile));
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(profile)),
+      vi.fn().mockResolvedValue(Result.succeed(profile)),
       updateCurrentProfile
     );
     await store.load(userId);
@@ -157,9 +157,9 @@ describe('CurrentProfileStore', () => {
     });
     const updateCurrentProfile = vi
       .fn()
-      .mockResolvedValue(Either.left(failure));
+      .mockResolvedValue(Result.fail(failure));
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(profile)),
+      vi.fn().mockResolvedValue(Result.succeed(profile)),
       updateCurrentProfile
     );
     await store.load(userId);
@@ -187,8 +187,8 @@ describe('CurrentProfileStore', () => {
       cause: new Error('Invalid URL'),
     });
     const { store } = configureStore(
-      vi.fn().mockResolvedValue(Either.right(profile)),
-      vi.fn().mockResolvedValue(Either.left(failure))
+      vi.fn().mockResolvedValue(Result.succeed(profile)),
+      vi.fn().mockResolvedValue(Result.fail(failure))
     );
     await store.load(userId);
 
@@ -210,17 +210,17 @@ describe('CurrentProfileStore', () => {
       displayName: 'Workspace Member',
     };
     let resolveUpdate:
-      | ((result: Either.Either<Profile, never>) => void)
+      | ((result: Result.Result<Profile, never>) => void)
       | undefined;
-    const updateResult = new Promise<Either.Either<Profile, never>>(
+    const updateResult = new Promise<Result.Result<Profile, never>>(
       (resolve) => {
         resolveUpdate = resolve;
       }
     );
     const getCurrentProfile = vi
       .fn()
-      .mockResolvedValueOnce(Either.right(profile))
-      .mockResolvedValueOnce(Either.right(nextProfile));
+      .mockResolvedValueOnce(Result.succeed(profile))
+      .mockResolvedValueOnce(Result.succeed(nextProfile));
     const { store } = configureStore(
       getCurrentProfile,
       vi.fn().mockReturnValue(updateResult)
@@ -234,7 +234,7 @@ describe('CurrentProfileStore', () => {
     });
     await store.load(nextUserId);
     resolveUpdate?.(
-      Either.right({
+      Result.succeed({
         ...profile,
         displayName: 'Updated Owner',
       })

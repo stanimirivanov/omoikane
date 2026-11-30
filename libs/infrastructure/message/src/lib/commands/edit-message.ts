@@ -12,7 +12,9 @@ import {
 import { toEditMessageArgs } from '../mapping';
 import type { SupabaseMessageClient } from '../supabase-message-client';
 
-const decodeMessageVersionId = Schema.decodeUnknown(Schema.UUID);
+const decodeMessageVersionId = Schema.decodeUnknownEffect(
+  Schema.String.check(Schema.isUUID())
+);
 
 /** Appends a new immutable version to an existing message. */
 export const editMessage = (

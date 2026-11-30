@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   WorkspaceSlugUnavailableError,
@@ -105,13 +105,13 @@ describe('updateWorkspace', () => {
     const result = await Effect.runPromise(
       updateWorkspace(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidWorkspaceUpdateInputError',
         field,
       });
@@ -132,9 +132,9 @@ describe('updateWorkspace', () => {
         workspaceId: workspace.id,
         name: 'Omoikane Community',
         slug: 'omoikane-community',
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import { makeChannelCommandClientStub } from '../testing';
@@ -51,12 +51,12 @@ describe('archiveChannel', () => {
     const stub = makeChannelCommandClientStub({ data: null, error });
 
     const result = await Effect.runPromise(
-      archiveChannel(stub.client, channelId).pipe(Effect.either)
+      archiveChannel(stub.client, channelId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'ChannelArchiveNotAllowedError',
         channelId,
       });
@@ -70,12 +70,12 @@ describe('archiveChannel', () => {
     });
 
     const result = await Effect.runPromise(
-      archiveChannel(stub.client, channelId).pipe(Effect.either)
+      archiveChannel(stub.client, channelId).pipe(Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('ChannelRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('ChannelRepositoryUnavailableError');
     }
   });
 });

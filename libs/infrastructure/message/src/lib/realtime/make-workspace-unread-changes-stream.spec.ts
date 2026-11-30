@@ -1,4 +1,4 @@
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseMessageClient } from '../supabase-message-client';
 import { Schema } from 'effect';
@@ -84,13 +84,13 @@ describe('makeWorkspaceUnreadChangesStream', () => {
       )
     );
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
     stub.emitStatus(workspace, 'SUBSCRIBED');
     expect(observed).toHaveLength(0);
     stub.emitStatus(profile, 'SUBSCRIBED');
     stub.emitBroadcast(workspace);
     stub.emitBroadcast(profile);
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     expect(observed).toHaveLength(3);
     expect(stub.channel).toHaveBeenCalledWith(workspace, {
@@ -114,11 +114,11 @@ describe('makeWorkspaceUnreadChangesStream', () => {
     const result = await Effect.runPromise(
       makeWorkspaceUnreadChangesStream(stub.client, workspaceId).pipe(
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
+    expect(Result.isFailure(result)).toBe(true);
     expect(stub.channel).not.toHaveBeenCalled();
   });
 
@@ -133,13 +133,13 @@ describe('makeWorkspaceUnreadChangesStream', () => {
         )
       );
 
-      await Effect.runPromise(Effect.yieldNow());
+      await Effect.runPromise(Effect.yieldNow);
       stub.emitStatus(topic, status, new Error('Realtime failed'));
       const result = await Effect.runPromise(
-        Fiber.join(fiber).pipe(Effect.either)
+        Fiber.join(fiber).pipe(Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
       expect(stub.removeChannel).toHaveBeenCalledTimes(2);
     }
   );

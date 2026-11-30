@@ -96,12 +96,12 @@ describe('listMessageRevisions', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(listMessageRevisions(client, makeQuery()))
+      Effect.result(listMessageRevisions(client, makeQuery()))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'MessageAccessDeniedError', operation: 'read' },
+      _tag: 'Failure',
+      failure: { _tag: 'MessageAccessDeniedError', operation: 'read' },
     });
   });
 
@@ -112,12 +112,12 @@ describe('listMessageRevisions', () => {
     });
 
     const result = await Effect.runPromise(
-      Effect.either(listMessageRevisions(client, makeQuery()))
+      Effect.result(listMessageRevisions(client, makeQuery()))
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidMessageDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidMessageDataError' },
     });
   });
 });

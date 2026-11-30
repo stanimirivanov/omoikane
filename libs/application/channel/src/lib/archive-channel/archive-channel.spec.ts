@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   ChannelArchiveNotAllowedError,
@@ -38,12 +38,12 @@ describe('archiveChannel', () => {
     );
 
     const result = await Effect.runPromise(
-      archiveChannel(input).pipe(Effect.provide(repositoryLayer), Effect.either)
+      archiveChannel(input).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidChannelArchiveInputError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidChannelArchiveInputError');
     }
     expect(archive).not.toHaveBeenCalled();
   });
@@ -61,10 +61,10 @@ describe('archiveChannel', () => {
     const result = await Effect.runPromise(
       archiveChannel({ channelId }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import {
   AuthenticationUnavailableError,
   type AuthenticationError,
@@ -16,7 +16,7 @@ import type { SupabaseAuthenticationClient } from './supabase-authentication-cli
  * Converts an infrastructure session-mapping result into a precisely typed
  * Effect.
  *
- * Effect 3 supports interoperability between Either and Effect, but performing
+ * Effect 3 supports interoperability between Result and Effect, but performing
  * the conversion explicitly here keeps the success and failure channels
  * visible to TypeScript across all branches of the Supabase adapter.
  */
@@ -24,9 +24,9 @@ const mapSession = (
   session: Parameters<typeof mapAuthenticationSession>[0],
   operation: AuthenticationOperation
 ): Effect.Effect<AuthenticationSession, AuthenticationError> =>
-  Either.match(mapAuthenticationSession(session, operation), {
-    onLeft: Effect.fail,
-    onRight: Effect.succeed,
+  Result.match(mapAuthenticationSession(session, operation), {
+    onFailure: Effect.fail,
+    onSuccess: Effect.succeed,
   });
 
 /**

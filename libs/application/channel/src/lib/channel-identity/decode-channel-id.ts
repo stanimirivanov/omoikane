@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { ChannelIdSchema, type ChannelId } from '@omoikane/domain/channel';
 
-const decodeString = Schema.decodeUnknown(Schema.String);
+const decodeString = Schema.decodeUnknownEffect(Schema.String);
 
 const readChannelId = (input: unknown): unknown =>
   typeof input === 'object' && input !== null
@@ -18,6 +18,6 @@ export const decodeChannelId = <Failure>(
 ): Effect.Effect<ChannelId, Failure> =>
   decodeString(readChannelId(input)).pipe(
     Effect.map((value) => value.trim()),
-    Effect.flatMap(Schema.decodeUnknown(ChannelIdSchema)),
+    Effect.flatMap(Schema.decodeUnknownEffect(ChannelIdSchema)),
     Effect.mapError(invalid)
   );

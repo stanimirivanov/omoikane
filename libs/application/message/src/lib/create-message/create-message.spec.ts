@@ -64,13 +64,13 @@ describe('createMessage', () => {
               findById,
             })
           ),
-          Effect.either
+          Effect.result
         )
       );
 
       expect(result).toMatchObject({
-        _tag: 'Left',
-        left: {
+        _tag: 'Failure',
+        failure: {
           _tag: 'InvalidMessageContentError',
         },
       });
@@ -88,13 +88,13 @@ describe('createMessage', () => {
     const result = await Effect.runPromise(
       createMessage({ channelId, content: 'Keep this draft' }).pipe(
         Effect.provide(makeMessageRepositoryLayer({ create, findById })),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: {
+      _tag: 'Failure',
+      failure: {
         _tag: 'MessageCreationNotAllowedError',
         channelId,
       },

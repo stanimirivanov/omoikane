@@ -2,10 +2,10 @@ import { Effect, Schema } from 'effect';
 
 export type EmailRedirectRequestField = 'email' | 'redirectUrl';
 
-const EmailSchema = Schema.Trim.pipe(Schema.nonEmptyString());
+const EmailSchema = Schema.Trim.pipe(Schema.check(Schema.isNonEmpty()));
 const RedirectUrlSchema = Schema.Trim.pipe(
-  Schema.nonEmptyString(),
-  Schema.pattern(/^https?:\/\/[^/\s?#]+(?:[/?#]\S*)?$/)
+  Schema.check(Schema.isNonEmpty()),
+  Schema.check(Schema.isPattern(/^https?:\/\/[^/\s?#]+(?:[/?#]\S*)?$/))
 );
 
 const readInputField = (
@@ -31,10 +31,10 @@ export const decodeEmailRedirectRequest = <Error>(
   Error
 > =>
   Effect.gen(function* () {
-    const email = yield* Schema.decodeUnknown(EmailSchema)(
+    const email = yield* Schema.decodeUnknownEffect(EmailSchema)(
       readInputField(input, 'email')
     ).pipe(Effect.mapError(() => onInvalidField('email')));
-    const redirectUrl = yield* Schema.decodeUnknown(RedirectUrlSchema)(
+    const redirectUrl = yield* Schema.decodeUnknownEffect(RedirectUrlSchema)(
       readInputField(input, 'redirectUrl')
     ).pipe(Effect.mapError(() => onInvalidField('redirectUrl')));
 

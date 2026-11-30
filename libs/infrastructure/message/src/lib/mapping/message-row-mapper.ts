@@ -5,7 +5,7 @@ import { MessageSchema, type Message } from '@omoikane/domain/message';
 import { MessageRowMappingError } from './message-row-mapping-error';
 import { parseRequiredTimestamp } from './parse-required-timestamp';
 
-const decodeMessage = Schema.decodeUnknown(MessageSchema);
+const decodeMessage = Schema.decodeUnknownEffect(MessageSchema);
 
 export const toMessage = (
   row: CurrentMessage

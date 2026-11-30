@@ -49,12 +49,12 @@ describe('listPendingWorkspaceInvitationsForWorkspace', () => {
       listPendingWorkspaceInvitationsForWorkspace(
         stub.client,
         workspaceId
-      ).pipe(Effect.either)
+      ).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationDataError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationDataError' },
     });
   });
 
@@ -68,12 +68,12 @@ describe('listPendingWorkspaceInvitationsForWorkspace', () => {
       listPendingWorkspaceInvitationsForWorkspace(
         stub.client,
         workspaceId
-      ).pipe(Effect.either)
+      ).pipe(Effect.result)
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'WorkspaceInvitationManagementNotAllowedError' },
+      _tag: 'Failure',
+      failure: { _tag: 'WorkspaceInvitationManagementNotAllowedError' },
     });
   });
 });

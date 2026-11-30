@@ -1,4 +1,4 @@
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -91,24 +91,26 @@ const configureStore = (
   const stopObserving = vi.fn();
 
   const service = {
-    restoreSession: vi.fn().mockResolvedValue(Either.right(null)),
+    restoreSession: vi.fn().mockResolvedValue(Result.succeed(null)),
 
-    signIn: vi.fn().mockResolvedValue(Either.right(session)),
+    signIn: vi.fn().mockResolvedValue(Result.succeed(session)),
 
     signUp: vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         status: 'authenticated',
         session,
       } satisfies SignUpResult)
     ),
 
-    signOut: vi.fn().mockResolvedValue(Either.right(undefined)),
+    signOut: vi.fn().mockResolvedValue(Result.succeed(undefined)),
 
-    resendConfirmationEmail: vi.fn().mockResolvedValue(Either.right(undefined)),
+    resendConfirmationEmail: vi
+      .fn()
+      .mockResolvedValue(Result.succeed(undefined)),
 
-    requestPasswordReset: vi.fn().mockResolvedValue(Either.right(undefined)),
+    requestPasswordReset: vi.fn().mockResolvedValue(Result.succeed(undefined)),
 
-    updatePassword: vi.fn().mockResolvedValue(Either.right(undefined)),
+    updatePassword: vi.fn().mockResolvedValue(Result.succeed(undefined)),
 
     observeSessionChanges: vi.fn().mockReturnValue(stopObserving),
 
@@ -159,7 +161,7 @@ describe('AuthenticationStore', () => {
 
   it('restores an authenticated session', async () => {
     const { store } = configureStore({
-      restoreSession: vi.fn().mockResolvedValue(Either.right(session)),
+      restoreSession: vi.fn().mockResolvedValue(Result.succeed(session)),
     });
 
     await store.initialize();
@@ -181,7 +183,7 @@ describe('AuthenticationStore', () => {
     const observer = makeSessionObserver();
     const restoration =
       makeDeferred<
-        Either.Either<AuthenticationSession | null, AuthenticationError>
+        Result.Result<AuthenticationSession | null, AuthenticationError>
       >();
     const { store } = configureStore({
       restoreSession: vi.fn().mockReturnValue(restoration.promise),
@@ -193,7 +195,7 @@ describe('AuthenticationStore', () => {
     expect(observer.observeSessionChanges).toHaveBeenCalledOnce();
 
     observer.emitPasswordRecovery(session);
-    restoration.resolve(Either.right(null));
+    restoration.resolve(Result.succeed(null));
     await initialization;
 
     expect(store.status()).toBe('authenticated');
@@ -213,7 +215,7 @@ describe('AuthenticationStore', () => {
     });
 
     const { store } = configureStore({
-      restoreSession: vi.fn().mockResolvedValue(Either.left(failure)),
+      restoreSession: vi.fn().mockResolvedValue(Result.fail(failure)),
     });
 
     await store.initialize();
@@ -228,7 +230,7 @@ describe('AuthenticationStore', () => {
   });
 
   it('initializes and subscribes only once', async () => {
-    const restoreSession = vi.fn().mockResolvedValue(Either.right(null));
+    const restoreSession = vi.fn().mockResolvedValue(Result.succeed(null));
 
     const observeSessionChanges = vi.fn().mockReturnValue(() => undefined);
 
@@ -292,7 +294,7 @@ describe('AuthenticationStore', () => {
   });
 
   it('authenticates after successful sign-in', async () => {
-    const signIn = vi.fn().mockResolvedValue(Either.right(session));
+    const signIn = vi.fn().mockResolvedValue(Result.succeed(session));
 
     const { store } = configureStore({
       signIn,
@@ -314,7 +316,7 @@ describe('AuthenticationStore', () => {
   it('exposes invalid credentials', async () => {
     const signIn = vi
       .fn()
-      .mockResolvedValue(Either.left(new InvalidCredentialsError()));
+      .mockResolvedValue(Result.fail(new InvalidCredentialsError()));
 
     const { store } = configureStore({
       signIn,
@@ -336,12 +338,12 @@ describe('AuthenticationStore', () => {
   it('prevents duplicate pending sign-in requests', async () => {
     let resolveSignIn:
       | ((
-          value: Either.Either<AuthenticationSession, AuthenticationError>
+          value: Result.Result<AuthenticationSession, AuthenticationError>
         ) => void)
       | undefined;
 
     const pendingSignIn = new Promise<
-      Either.Either<AuthenticationSession, AuthenticationError>
+      Result.Result<AuthenticationSession, AuthenticationError>
     >((resolve) => {
       resolveSignIn = resolve;
     });
@@ -367,7 +369,7 @@ describe('AuthenticationStore', () => {
 
     expect(signIn).toHaveBeenCalledOnce();
 
-    resolveSignIn?.(Either.right(session));
+    resolveSignIn?.(Result.succeed(session));
 
     await expect(firstResult).resolves.toBe(true);
   });
@@ -375,7 +377,7 @@ describe('AuthenticationStore', () => {
   it('does not complete sign-in solely because a session event arrived', async () => {
     const observer = makeSessionObserver();
     const signIn =
-      makeDeferred<Either.Either<AuthenticationSession, AuthenticationError>>();
+      makeDeferred<Result.Result<AuthenticationSession, AuthenticationError>>();
 
     const { store } = configureStore({
       signIn: vi.fn().mockReturnValue(signIn.promise),
@@ -390,7 +392,7 @@ describe('AuthenticationStore', () => {
 
     expect(store.signInStatus()).toBe('pending');
 
-    signIn.resolve(Either.right(session));
+    signIn.resolve(Result.succeed(session));
 
     await expect(result).resolves.toBe(true);
 
@@ -405,7 +407,7 @@ describe('AuthenticationStore', () => {
 
     const observer = makeSessionObserver();
     const signIn =
-      makeDeferred<Either.Either<AuthenticationSession, AuthenticationError>>();
+      makeDeferred<Result.Result<AuthenticationSession, AuthenticationError>>();
 
     const { store } = configureStore({
       signIn: vi.fn().mockReturnValue(signIn.promise),
@@ -418,7 +420,7 @@ describe('AuthenticationStore', () => {
 
     observer.emitSession(newerSession);
 
-    signIn.resolve(Either.right(session));
+    signIn.resolve(Result.succeed(session));
 
     await expect(result).resolves.toBe(true);
 
@@ -427,7 +429,7 @@ describe('AuthenticationStore', () => {
 
   it('authenticates after registration returns an immediate session', async () => {
     const signUp = vi.fn().mockResolvedValue(
-      Either.right({
+      Result.succeed({
         status: 'authenticated',
         session,
       } satisfies SignUpResult)
@@ -451,7 +453,7 @@ describe('AuthenticationStore', () => {
   it('retains an anonymous confirmation-required completion', async () => {
     const { store } = configureStore({
       signUp: vi.fn().mockResolvedValue(
-        Either.right({
+        Result.succeed({
           status: 'confirmation-required',
           email: 'new-user@example.com',
         } satisfies SignUpResult)
@@ -483,10 +485,10 @@ describe('AuthenticationStore', () => {
   it('resends confirmation for the normalized registration email', async () => {
     const resendConfirmationEmail = vi
       .fn()
-      .mockResolvedValue(Either.right(undefined));
+      .mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore({
       signUp: vi.fn().mockResolvedValue(
-        Either.right({
+        Result.succeed({
           status: 'confirmation-required',
           email: 'new-user@example.com',
         } satisfies SignUpResult)
@@ -512,7 +514,7 @@ describe('AuthenticationStore', () => {
   it('presents confirmation resend rate limits without losing its email', async () => {
     const { store } = configureStore({
       signUp: vi.fn().mockResolvedValue(
-        Either.right({
+        Result.succeed({
           status: 'confirmation-required',
           email: 'new-user@example.com',
         } satisfies SignUpResult)
@@ -520,7 +522,7 @@ describe('AuthenticationStore', () => {
       resendConfirmationEmail: vi
         .fn()
         .mockResolvedValue(
-          Either.left(new ConfirmationEmailResendRateLimitedError())
+          Result.fail(new ConfirmationEmailResendRateLimitedError())
         ),
     });
 
@@ -536,11 +538,11 @@ describe('AuthenticationStore', () => {
   });
 
   it('serializes confirmation resend with other authentication commands', async () => {
-    const resend = makeDeferred<Either.Either<void, AuthenticationError>>();
-    const signIn = vi.fn().mockResolvedValue(Either.right(session));
+    const resend = makeDeferred<Result.Result<void, AuthenticationError>>();
+    const signIn = vi.fn().mockResolvedValue(Result.succeed(session));
     const { store } = configureStore({
       signUp: vi.fn().mockResolvedValue(
-        Either.right({
+        Result.succeed({
           status: 'confirmation-required',
           email: 'new-user@example.com',
         } satisfies SignUpResult)
@@ -568,16 +570,16 @@ describe('AuthenticationStore', () => {
     store.resetSignUp();
     expect(store.signUpView().kind).toBe('confirmation-required');
 
-    resend.resolve(Either.right(undefined));
+    resend.resolve(Result.succeed(undefined));
     await expect(resendResult).resolves.toBe(true);
   });
 
   it('does not restore confirmation state after a newer session arrives', async () => {
     const observer = makeSessionObserver();
-    const resend = makeDeferred<Either.Either<void, AuthenticationError>>();
+    const resend = makeDeferred<Result.Result<void, AuthenticationError>>();
     const { store } = configureStore({
       signUp: vi.fn().mockResolvedValue(
-        Either.right({
+        Result.succeed({
           status: 'confirmation-required',
           email: 'new-user@example.com',
         } satisfies SignUpResult)
@@ -591,7 +593,7 @@ describe('AuthenticationStore', () => {
 
     const result = store.resendConfirmationEmail();
     observer.emitSession(session);
-    resend.resolve(Either.right(undefined));
+    resend.resolve(Result.succeed(undefined));
 
     await expect(result).resolves.toBe(true);
     expect(store.status()).toBe('authenticated');
@@ -603,7 +605,7 @@ describe('AuthenticationStore', () => {
     const { store } = configureStore({
       signUp: vi
         .fn()
-        .mockResolvedValue(Either.left(new AccountAlreadyRegisteredError())),
+        .mockResolvedValue(Result.fail(new AccountAlreadyRegisteredError())),
     });
 
     await store.initialize();
@@ -619,8 +621,8 @@ describe('AuthenticationStore', () => {
 
   it('serializes registration with other authentication commands', async () => {
     const pendingSignUp =
-      makeDeferred<Either.Either<SignUpResult, AuthenticationError>>();
-    const signIn = vi.fn().mockResolvedValue(Either.right(session));
+      makeDeferred<Result.Result<SignUpResult, AuthenticationError>>();
+    const signIn = vi.fn().mockResolvedValue(Result.succeed(session));
     const signUp = vi.fn().mockReturnValue(pendingSignUp.promise);
     const { store } = configureStore({ signIn, signUp });
 
@@ -638,7 +640,7 @@ describe('AuthenticationStore', () => {
     expect(signIn).not.toHaveBeenCalled();
 
     pendingSignUp.resolve(
-      Either.right({
+      Result.succeed({
         status: 'confirmation-required',
         email: 'new-user@example.com',
       })
@@ -653,7 +655,7 @@ describe('AuthenticationStore', () => {
     };
     const observer = makeSessionObserver();
     const signUp =
-      makeDeferred<Either.Either<SignUpResult, AuthenticationError>>();
+      makeDeferred<Result.Result<SignUpResult, AuthenticationError>>();
     const { store } = configureStore({
       signUp: vi.fn().mockReturnValue(signUp.promise),
       observeSessionChanges: observer.observeSessionChanges,
@@ -664,7 +666,7 @@ describe('AuthenticationStore', () => {
     const registration = store.signUp('new-user@example.com', 'Password123!');
     observer.emitSession(newerSession);
     signUp.resolve(
-      Either.right({
+      Result.succeed({
         status: 'authenticated',
         session,
       })
@@ -678,7 +680,7 @@ describe('AuthenticationStore', () => {
   it('exposes a non-enumerating completion after requesting a recovery email', async () => {
     const requestPasswordReset = vi
       .fn()
-      .mockResolvedValue(Either.right(undefined));
+      .mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore({ requestPasswordReset });
 
     await store.initialize();
@@ -705,7 +707,7 @@ describe('AuthenticationStore', () => {
     const { store } = configureStore({
       requestPasswordReset: vi
         .fn()
-        .mockResolvedValue(Either.left(new PasswordResetRateLimitedError())),
+        .mockResolvedValue(Result.fail(new PasswordResetRateLimitedError())),
     });
 
     await store.initialize();
@@ -720,8 +722,8 @@ describe('AuthenticationStore', () => {
   });
 
   it('serializes recovery-email requests with other authentication commands', async () => {
-    const request = makeDeferred<Either.Either<void, AuthenticationError>>();
-    const signIn = vi.fn().mockResolvedValue(Either.right(session));
+    const request = makeDeferred<Result.Result<void, AuthenticationError>>();
+    const signIn = vi.fn().mockResolvedValue(Result.succeed(session));
     const { store } = configureStore({
       requestPasswordReset: vi.fn().mockReturnValue(request.promise),
       signIn,
@@ -740,13 +742,13 @@ describe('AuthenticationStore', () => {
     ).resolves.toBe(false);
     expect(signIn).not.toHaveBeenCalled();
 
-    request.resolve(Either.right(undefined));
+    request.resolve(Result.succeed(undefined));
     await expect(recoveryRequest).resolves.toBe(true);
   });
 
   it('updates the password for an observed recovery session', async () => {
     const observer = makeSessionObserver();
-    const updatePassword = vi.fn().mockResolvedValue(Either.right(undefined));
+    const updatePassword = vi.fn().mockResolvedValue(Result.succeed(undefined));
     const { store } = configureStore({
       observeSessionChanges: observer.observeSessionChanges,
       updatePassword,
@@ -787,7 +789,7 @@ describe('AuthenticationStore', () => {
     const { store } = configureStore({
       observeSessionChanges: observer.observeSessionChanges,
       updatePassword: vi.fn().mockResolvedValue(
-        Either.left(
+        Result.fail(
           new InvalidPasswordUpdateInputError({
             field: 'passwordConfirmation',
           })
@@ -811,7 +813,7 @@ describe('AuthenticationStore', () => {
 
   it('completes recovery after a same-user session notification', async () => {
     const observer = makeSessionObserver();
-    const update = makeDeferred<Either.Either<void, AuthenticationError>>();
+    const update = makeDeferred<Result.Result<void, AuthenticationError>>();
     const { store } = configureStore({
       observeSessionChanges: observer.observeSessionChanges,
       updatePassword: vi.fn().mockReturnValue(update.promise),
@@ -827,7 +829,7 @@ describe('AuthenticationStore', () => {
       isSubmitting: true,
     });
     observer.emitSession(session);
-    update.resolve(Either.right(undefined));
+    update.resolve(Result.succeed(undefined));
 
     await expect(result).resolves.toBe(true);
     expect(store.passwordRecoveryStatus()).toBe('completed');
@@ -839,7 +841,7 @@ describe('AuthenticationStore', () => {
       email: 'newer@omoikane.local',
     };
     const observer = makeSessionObserver();
-    const update = makeDeferred<Either.Either<void, AuthenticationError>>();
+    const update = makeDeferred<Result.Result<void, AuthenticationError>>();
     const { store } = configureStore({
       observeSessionChanges: observer.observeSessionChanges,
       updatePassword: vi.fn().mockReturnValue(update.promise),
@@ -850,7 +852,7 @@ describe('AuthenticationStore', () => {
 
     const result = store.updatePassword('Replacement123!', 'Replacement123!');
     observer.emitSession(newerSession);
-    update.resolve(Either.right(undefined));
+    update.resolve(Result.succeed(undefined));
 
     await expect(result).resolves.toBe(false);
     expect(store.passwordRecoveryStatus()).toBe('idle');
@@ -859,7 +861,7 @@ describe('AuthenticationStore', () => {
 
   it('becomes anonymous after sign-out', async () => {
     const { store } = configureStore({
-      restoreSession: vi.fn().mockResolvedValue(Either.right(session)),
+      restoreSession: vi.fn().mockResolvedValue(Result.succeed(session)),
     });
 
     await store.initialize();
@@ -882,9 +884,9 @@ describe('AuthenticationStore', () => {
     });
 
     const { store } = configureStore({
-      restoreSession: vi.fn().mockResolvedValue(Either.right(session)),
+      restoreSession: vi.fn().mockResolvedValue(Result.succeed(session)),
 
-      signOut: vi.fn().mockResolvedValue(Either.left(failure)),
+      signOut: vi.fn().mockResolvedValue(Result.fail(failure)),
     });
 
     await store.initialize();
@@ -907,10 +909,10 @@ describe('AuthenticationStore', () => {
     };
 
     const observer = makeSessionObserver();
-    const signOut = makeDeferred<Either.Either<void, AuthenticationError>>();
+    const signOut = makeDeferred<Result.Result<void, AuthenticationError>>();
 
     const { store } = configureStore({
-      restoreSession: vi.fn().mockResolvedValue(Either.right(session)),
+      restoreSession: vi.fn().mockResolvedValue(Result.succeed(session)),
 
       signOut: vi.fn().mockReturnValue(signOut.promise),
       observeSessionChanges: observer.observeSessionChanges,
@@ -929,7 +931,7 @@ describe('AuthenticationStore', () => {
 
     observer.emitSession(newerSession);
 
-    signOut.resolve(Either.right(undefined));
+    signOut.resolve(Result.succeed(undefined));
 
     await expect(result).resolves.toBe(true);
 

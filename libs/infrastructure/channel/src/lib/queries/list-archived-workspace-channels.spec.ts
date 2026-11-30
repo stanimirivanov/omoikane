@@ -1,4 +1,4 @@
-import { Effect, Either, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
 import { archivedChannelRow, makeChannelListClientStub } from '../testing';
@@ -41,13 +41,13 @@ describe('listArchivedWorkspaceChannels', () => {
 
     const result = await Effect.runPromise(
       listArchivedWorkspaceChannels(stub.client, workspaceId).pipe(
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('InvalidChannelDataError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('InvalidChannelDataError');
     }
   });
 });

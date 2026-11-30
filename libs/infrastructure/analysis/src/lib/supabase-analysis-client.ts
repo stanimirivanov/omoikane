@@ -140,7 +140,7 @@ export interface SupabaseAnalysisClient {
 }
 
 export const SupabaseAnalysisClientTag =
-  Context.GenericTag<SupabaseAnalysisClient>(
+  Context.Service<SupabaseAnalysisClient>(
     '@omoikane/infrastructure/analysis/SupabaseAnalysisClient'
   );
 

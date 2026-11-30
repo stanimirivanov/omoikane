@@ -1,4 +1,4 @@
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import {
   AuthenticationSessionSchema,
   AuthenticationUnavailableError,
@@ -6,7 +6,7 @@ import {
   type AuthenticationSession,
 } from '@omoikane/application/authentication';
 
-const decodeAuthenticationSession = Schema.decodeUnknownEither(
+const decodeAuthenticationSession = Schema.decodeUnknownResult(
   AuthenticationSessionSchema
 );
 
@@ -27,24 +27,24 @@ const ProviderSessionSchema = Schema.Struct({
 export const mapAuthenticationSession = (
   session: unknown,
   operation: AuthenticationOperation
-): Either.Either<AuthenticationSession, AuthenticationUnavailableError> => {
-  const providerSession = Schema.decodeUnknownEither(ProviderSessionSchema)(
+): Result.Result<AuthenticationSession, AuthenticationUnavailableError> => {
+  const providerSession = Schema.decodeUnknownResult(ProviderSessionSchema)(
     session
   );
 
-  if (Either.isLeft(providerSession)) {
-    return Either.left(
+  if (Result.isFailure(providerSession)) {
+    return Result.fail(
       new AuthenticationUnavailableError({
         operation,
-        cause: providerSession.left,
+        cause: providerSession.failure,
       })
     );
   }
 
-  const email = providerSession.right.user.email;
+  const email = providerSession.success.user.email;
 
   if (typeof email !== 'string' || email.trim().length === 0) {
-    return Either.left(
+    return Result.fail(
       new AuthenticationUnavailableError({
         operation,
         cause: new Error('The authenticated user has no usable email address.'),
@@ -53,10 +53,10 @@ export const mapAuthenticationSession = (
   }
 
   return decodeAuthenticationSession({
-    userId: providerSession.right.user.id,
+    userId: providerSession.success.user.id,
     email: email.trim(),
   }).pipe(
-    Either.mapLeft(
+    Result.mapError(
       (cause) =>
         new AuthenticationUnavailableError({
           operation,

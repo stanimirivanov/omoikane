@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceInvitationCancellationNotAllowedError } from '../repository';
 import {
@@ -29,13 +29,13 @@ describe('cancelWorkspaceInvitation', () => {
     const result = await Effect.runPromise(
       cancelWorkspaceInvitation({ invitationId: null }).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
     expect(result).toMatchObject({
-      _tag: 'Left',
-      left: { _tag: 'InvalidWorkspaceInvitationCancellationInputError' },
+      _tag: 'Failure',
+      failure: { _tag: 'InvalidWorkspaceInvitationCancellationInputError' },
     });
     expect(cancelInvitation).not.toHaveBeenCalled();
   });
@@ -52,8 +52,8 @@ describe('cancelWorkspaceInvitation', () => {
       Effect.runPromise(
         cancelWorkspaceInvitation({
           invitationId: workspaceInvitation.id,
-        }).pipe(Effect.provide(repositoryLayer), Effect.either)
+        }).pipe(Effect.provide(repositoryLayer), Effect.result)
       )
-    ).resolves.toEqual(Either.left(failure));
+    ).resolves.toEqual(Result.fail(failure));
   });
 });

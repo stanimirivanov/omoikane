@@ -14,6 +14,6 @@ export type SupabaseWorkspaceClient = SupabaseClient<Database>;
  * the single browser client instance.
  */
 export const SupabaseWorkspaceClientTag =
-  Context.GenericTag<SupabaseWorkspaceClient>(
+  Context.Service<SupabaseWorkspaceClient>(
     '@omoikane/infrastructure/workspace/SupabaseWorkspaceClient'
   );

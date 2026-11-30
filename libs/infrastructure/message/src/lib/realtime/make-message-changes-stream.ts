@@ -1,4 +1,4 @@
-import { Effect, Either, Stream } from 'effect';
+import { Cause, Queue, Effect, Result, Stream } from 'effect';
 import {
   MessageRepositoryUnavailableError,
   type MessageChangeNotification,
@@ -23,8 +23,8 @@ export const makeMessageChangesStream = (
   client: SupabaseMessageClient,
   channelId: ChannelId
 ): Stream.Stream<MessageChangeNotification, MessageRepositoryError> =>
-  Stream.asyncPush<MessageChangeNotification, MessageRepositoryError>(
-    (emit) =>
+  Stream.callback<MessageChangeNotification, MessageRepositoryError>(
+    (queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
           let releasing = false;
@@ -42,12 +42,12 @@ export const makeMessageChangesStream = (
               (payload) => {
                 const mapped = mapMessageHeadChange(payload, channelId);
 
-                Either.match(mapped, {
-                  onLeft: (error) => {
-                    emit.fail(error);
+                Result.match(mapped, {
+                  onFailure: (error) => {
+                    Queue.failCauseUnsafe(queue, Cause.fail(error));
                   },
-                  onRight: (notification) => {
-                    emit.single(notification);
+                  onSuccess: (notification) => {
+                    Queue.offerUnsafe(queue, notification);
                   },
                 });
               }
@@ -59,13 +59,16 @@ export const makeMessageChangesStream = (
                 (status === 'CLOSED' && !releasing);
 
               if (failed) {
-                emit.fail(
-                  new MessageRepositoryUnavailableError({
-                    operation: 'read',
-                    cause:
-                      error ??
-                      new Error(`Realtime channel changed to ${status}.`),
-                  })
+                Queue.failCauseUnsafe(
+                  queue,
+                  Cause.fail(
+                    new MessageRepositoryUnavailableError({
+                      operation: 'read',
+                      cause:
+                        error ??
+                        new Error(`Realtime channel changed to ${status}.`),
+                    })
+                  )
                 );
               }
             });

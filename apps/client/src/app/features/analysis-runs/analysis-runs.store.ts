@@ -1,6 +1,6 @@
 import { DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { Either, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import {
   AnalysisTimeRangeSchema,
   type AnalysisDecisionCandidate,
@@ -52,8 +52,8 @@ export const AnalysisRunsStore = signalStore(
                 ? 'This candidate was already reviewed. Its current state has been reloaded.'
                 : 'The Analysis Run service is currently unavailable.';
 
-      const decodeTimeRange = (): Either.Either<AnalysisTimeRange, unknown> =>
-        Schema.decodeUnknownEither(AnalysisTimeRangeSchema)({
+      const decodeTimeRange = (): Result.Result<AnalysisTimeRange, unknown> =>
+        Schema.decodeUnknownResult(AnalysisTimeRangeSchema)({
           start: store.timeRangeStart(),
           end: store.timeRangeEnd(),
         });
@@ -102,8 +102,8 @@ export const AnalysisRunsStore = signalStore(
           return false;
         }
 
-        return Either.match(result, {
-          onLeft: (error) => {
+        return Result.match(result, {
+          onFailure: (error) => {
             stopPolling();
             patchState(store, {
               status: 'failed',
@@ -112,7 +112,7 @@ export const AnalysisRunsStore = signalStore(
             });
             return false;
           },
-          onRight: (observed) => {
+          onSuccess: (observed) => {
             const terminal = isTerminal(observed.status);
             patchState(store, {
               run: observed,
@@ -158,8 +158,8 @@ export const AnalysisRunsStore = signalStore(
             store.workspaceId() !== null &&
             store.channelId() !== null &&
             !hasActiveRun() &&
-            Either.isRight(timeRange) &&
-            timeRange.right.end.getTime() <= Date.now()
+            Result.isSuccess(timeRange) &&
+            timeRange.success.end.getTime() <= Date.now()
           );
         },
 
@@ -206,8 +206,8 @@ export const AnalysisRunsStore = signalStore(
           if (
             workspaceId === null ||
             channelId === null ||
-            Either.isLeft(timeRange) ||
-            timeRange.right.end.getTime() > Date.now() ||
+            Result.isFailure(timeRange) ||
+            timeRange.success.end.getTime() > Date.now() ||
             store.status() === 'starting' ||
             (currentRun !== null && !isTerminal(currentRun.status))
           ) {
@@ -227,21 +227,21 @@ export const AnalysisRunsStore = signalStore(
           const result = await api.start(
             workspaceId,
             channelId,
-            timeRange.right
+            timeRange.success
           );
           if (startedAt !== revision) {
             return false;
           }
 
-          return Either.match(result, {
-            onLeft: (error) => {
+          return Result.match(result, {
+            onFailure: (error) => {
               patchState(store, {
                 status: 'failed',
                 error: { message: message(error.kind) },
               });
               return false;
             },
-            onRight: (run) => {
+            onSuccess: (run) => {
               const terminal = isTerminal(run.status);
               patchState(store, {
                 run,
@@ -314,8 +314,8 @@ export const AnalysisRunsStore = signalStore(
             return false;
           }
 
-          if (Either.isLeft(result)) {
-            if (result.left.kind === 'conflict') {
+          if (Result.isFailure(result)) {
+            if (result.failure.kind === 'conflict') {
               const refreshed = await observe(expectedRevision, true);
               if (refreshed) {
                 patchState(store, {
@@ -325,13 +325,13 @@ export const AnalysisRunsStore = signalStore(
             } else {
               patchState(store, {
                 reviewingCandidateId: null,
-                error: { message: message(result.left.kind) },
+                error: { message: message(result.failure.kind) },
               });
             }
             return false;
           }
 
-          const review = result.right;
+          const review = result.success;
           const currentRun = store.run();
           if (currentRun?.result?.kind !== 'decision-forensics') {
             patchState(store, { reviewingCandidateId: null });

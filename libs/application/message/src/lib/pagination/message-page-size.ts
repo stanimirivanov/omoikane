@@ -4,8 +4,8 @@ import { Schema } from 'effect';
  * Supported number of messages requested in one repository page.
  */
 export const MessagePageSizeSchema = Schema.Number.pipe(
-  Schema.int(),
-  Schema.between(1, 100),
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
   Schema.brand('MessagePageSize')
 );
 

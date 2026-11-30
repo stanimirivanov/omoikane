@@ -1,4 +1,4 @@
-import { Either } from 'effect';
+import { Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { mapWorkspacePresenceState } from './map-workspace-presence-state';
 
@@ -13,15 +13,15 @@ describe('mapWorkspacePresenceState', () => {
         [second]: [{ online_at: '2026-08-08T12:00:00.000Z' }],
         invalid: [{}],
       })
-    ).toEqual(Either.right([second, first]));
+    ).toEqual(Result.succeed([second, first]));
   });
 
   it('rejects a malformed provider state container', () => {
     const result = mapWorkspacePresenceState(null);
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspacePresenceUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspacePresenceUnavailableError');
     }
   });
 });

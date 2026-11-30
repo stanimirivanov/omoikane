@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect';
+import { Effect, Result } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   WorkspaceLastOwnerSuspensionError,
@@ -78,13 +78,13 @@ describe('suspendWorkspaceMember', () => {
     const result = await Effect.runPromise(
       suspendWorkspaceMember(input).pipe(
         Effect.provide(repositoryLayer),
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left).toMatchObject({
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure).toMatchObject({
         _tag: 'InvalidWorkspaceMemberSuspensionInputError',
         field,
       });
@@ -105,9 +105,9 @@ describe('suspendWorkspaceMember', () => {
       suspendWorkspaceMember({
         workspaceId: workspace.id,
         profileId: workspaceMember.profileId,
-      }).pipe(Effect.provide(repositoryLayer), Effect.either)
+      }).pipe(Effect.provide(repositoryLayer), Effect.result)
     );
 
-    expect(result).toEqual(Either.left(failure));
+    expect(result).toEqual(Result.fail(failure));
   });
 });

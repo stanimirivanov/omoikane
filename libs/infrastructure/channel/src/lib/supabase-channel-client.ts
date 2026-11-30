@@ -10,7 +10,6 @@ export type SupabaseChannelClient = SupabaseClient<Database>;
 /**
  * Infrastructure-only key for the configured Supabase channel client.
  */
-export const SupabaseChannelClientTag =
-  Context.GenericTag<SupabaseChannelClient>(
-    '@omoikane/infrastructure/channel/SupabaseChannelClient'
-  );
+export const SupabaseChannelClientTag = Context.Service<SupabaseChannelClient>(
+  '@omoikane/infrastructure/channel/SupabaseChannelClient'
+);

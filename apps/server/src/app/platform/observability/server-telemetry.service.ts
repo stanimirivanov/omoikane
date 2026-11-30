@@ -23,7 +23,7 @@ import {
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions';
-import * as EffectOtelTracer from '@effect/opentelemetry/Tracer';
+import * as EffectOtelTracer from '@effect/opentelemetry/OtelTracer';
 import { Layer } from 'effect';
 import { SERVER_CONFIG } from '../configuration/server-config.provider';
 import type { ServerConfig } from '../configuration/server-config';

@@ -1,4 +1,4 @@
-import { Effect, Either, Fiber, Stream } from 'effect';
+import { Effect, Result, Fiber, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseWorkspaceClient } from '../supabase-workspace-client';
 import { makeWorkspaceAccessChangesStream } from './make-workspace-access-changes-stream';
@@ -67,10 +67,10 @@ describe('makeWorkspaceAccessChangesStream', () => {
       )
     );
 
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
     stub.emitStatus('SUBSCRIBED');
     stub.emitBroadcast();
-    await Effect.runPromise(Effect.yieldNow());
+    await Effect.runPromise(Effect.yieldNow);
 
     expect(observed).toHaveLength(2);
     expect(stub.getUser).toHaveBeenCalledOnce();
@@ -97,13 +97,13 @@ describe('makeWorkspaceAccessChangesStream', () => {
     const result = await Effect.runPromise(
       makeWorkspaceAccessChangesStream(stub.client).pipe(
         Stream.runCollect,
-        Effect.either
+        Effect.result
       )
     );
 
-    expect(Either.isLeft(result)).toBe(true);
-    if (Either.isLeft(result)) {
-      expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
     }
     expect(stub.channel).not.toHaveBeenCalled();
   });
@@ -116,16 +116,16 @@ describe('makeWorkspaceAccessChangesStream', () => {
         makeWorkspaceAccessChangesStream(stub.client).pipe(Stream.runDrain)
       );
 
-      await Effect.runPromise(Effect.yieldNow());
+      await Effect.runPromise(Effect.yieldNow);
       stub.emitStatus(status, new Error('Realtime failed'));
 
       const result = await Effect.runPromise(
-        Fiber.join(fiber).pipe(Effect.either)
+        Fiber.join(fiber).pipe(Effect.result)
       );
 
-      expect(Either.isLeft(result)).toBe(true);
-      if (Either.isLeft(result)) {
-        expect(result.left._tag).toBe('WorkspaceRepositoryUnavailableError');
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe('WorkspaceRepositoryUnavailableError');
       }
       expect(stub.removeChannel).toHaveBeenCalledOnce();
     }

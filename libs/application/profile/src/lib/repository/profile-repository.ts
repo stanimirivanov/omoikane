@@ -62,6 +62,6 @@ export interface ProfileRepository {
 /**
  * Typed Effect service key used to request current-profile discovery.
  */
-export const ProfileRepositoryTag = Context.GenericTag<ProfileRepository>(
+export const ProfileRepositoryTag = Context.Service<ProfileRepository>(
   '@omoikane/application/profile/ProfileRepository'
 );

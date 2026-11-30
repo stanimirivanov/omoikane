@@ -6,7 +6,7 @@ import {
 } from './message-content';
 
 describe('MessageContent', () => {
-  const decode = Schema.decodeUnknown(MessageContentSchema);
+  const decode = Schema.decodeUnknownEffect(MessageContentSchema);
 
   it('accepts valid content', async () => {
     const result = await Effect.runPromise(decode('Hello'));
