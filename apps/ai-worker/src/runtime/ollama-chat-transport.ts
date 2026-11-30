@@ -15,6 +15,31 @@ const chatEndpoint = (baseUrl: string): string => {
   return new URL('api/chat', normalized).toString();
 };
 
+// Preserve the existing limit in decoded UTF-16 code units. Decode large
+// network chunks in slices so the limit also bounds temporary strings.
+const readJsonBody = async (response: Response): Promise<unknown> => {
+  if (response.body === null) return null;
+  const decoder = new TextDecoder();
+  let text = '';
+  for await (const chunk of response.body) {
+    const sliceBytes = 64 * 1024;
+    for (let start = 0; start < chunk.length; start += sliceBytes) {
+      text += decoder.decode(chunk.subarray(start, start + sliceBytes), {
+        stream: true,
+      });
+      // Returning from async iteration cancels the unread response stream.
+      if (text.length > MAX_RESPONSE_CHARACTERS) return null;
+    }
+  }
+  text += decoder.decode();
+  if (text.length > MAX_RESPONSE_CHARACTERS) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Implements the runtime-owned HTTP and cancellation boundary for Ollama.
  * Response text and thrown transport details never cross the safe adapter seam.
@@ -29,46 +54,25 @@ export const makeNodeOllamaChatTransport = (
   ): Effect.Effect<
     { readonly status: number; readonly body: unknown },
     OllamaChatTransportError
-  > => {
-    let timedOut = false;
-    return Effect.tryPromise({
-      try: async (effectSignal) => {
-        const controller = new AbortController();
-        const interrupt = (): void => controller.abort();
-        effectSignal.addEventListener('abort', interrupt, { once: true });
-        const timeout = setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-        }, timeoutMilliseconds);
-        try {
-          const response = await fetchImplementation(chatEndpoint(baseUrl), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(request),
-            signal: controller.signal,
-          });
-          if (!response.ok) {
-            return { status: response.status, body: null };
-          }
-          const text = await response.text();
-          if (text.length > MAX_RESPONSE_CHARACTERS) {
-            return { status: response.status, body: null };
-          }
-          let body: unknown;
-          try {
-            body = JSON.parse(text) as unknown;
-          } catch {
-            body = null;
-          }
-          return { status: response.status, body };
-        } finally {
-          clearTimeout(timeout);
-          effectSignal.removeEventListener('abort', interrupt);
-        }
+  > =>
+    Effect.tryPromise({
+      try: async (signal) => {
+        const response = await fetchImplementation(chatEndpoint(baseUrl), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+          signal,
+        });
+        return {
+          status: response.status,
+          body: response.ok ? await readJsonBody(response) : null,
+        };
       },
-      catch: (): OllamaChatTransportError => ({
-        reason: timedOut ? 'timeout' : 'unavailable',
-      }),
-    });
-  },
+      catch: (): OllamaChatTransportError => ({ reason: 'unavailable' }),
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: timeoutMilliseconds,
+        orElse: () => Effect.fail({ reason: 'timeout' } as const),
+      })
+    ),
 });
