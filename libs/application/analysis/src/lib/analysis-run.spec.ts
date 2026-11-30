@@ -510,7 +510,10 @@ describe('Analysis Run use cases', () => {
       'February 29, 2024',
       '2024-02-29T23:59:60Z',
       '2024-02-29T12:00:00+03:00',
-    ].map((start) => [start, { start, end: '2024-03-01T00:00:00Z' }]),
+    ].map((start): [string, typeof timeRangeInput] => [
+      start,
+      { start, end: '2024-03-01T00:00:00Z' },
+    ]),
     ['malformed', { start: 'invalid', end: '2026-07-08T00:00:00.000Z' }],
     [
       'reversed',
