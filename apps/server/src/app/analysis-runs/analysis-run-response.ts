@@ -1,3 +1,4 @@
+import { analysisTimestampPattern } from '@omoikane/domain/analysis';
 import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import type {
   AnalysisDecisionCandidate,
@@ -14,8 +15,16 @@ type DecisionAssertion = AnalysisDecisionCandidate['claims'][number];
 type DecisionParticipant = AnalysisDecisionCandidate['participants'][number];
 
 class AnalysisTimeRangeResponse {
-  @ApiProperty({ format: 'date-time' }) readonly start: string;
-  @ApiProperty({ format: 'date-time' }) readonly end: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly start: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly end: string;
 
   constructor(timeRange: NonNullable<AnalysisRun['timeRange']>) {
     this.start = timeRange.start.toISOString();
@@ -67,7 +76,11 @@ class WorkspaceMessageInventoryResultResponse {
   readonly sources: ReadonlyArray<AnalysisResultSourceResponse>;
   @ApiProperty({ type: () => AnalysisFindingResponse })
   readonly finding: AnalysisFindingResponse;
-  @ApiProperty({ format: 'date-time' }) readonly createdAt: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly createdAt: string;
 
   constructor(result: WorkspaceMessageInventoryResult) {
     this.id = result.id;
@@ -210,7 +223,11 @@ class DecisionForensicsResultResponse {
   @ApiProperty() readonly summary: string;
   @ApiProperty({ type: () => [AnalysisDecisionCandidateResponse] })
   readonly candidates: ReadonlyArray<AnalysisDecisionCandidateResponse>;
-  @ApiProperty({ format: 'date-time' }) readonly createdAt: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly createdAt: string;
 
   constructor(result: DecisionForensicsResult) {
     this.id = result.id;
@@ -278,7 +295,11 @@ export class AnalysisRunResponse {
     ],
   })
   readonly result: AnalysisResultResponse | null;
-  @ApiProperty({ format: 'date-time' }) readonly createdAt: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly createdAt: string;
 
   constructor(run: AnalysisRun) {
     this.id = run.id;

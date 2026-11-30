@@ -21,79 +21,12 @@ export interface AnalysisRunApiError {
     | 'unavailable';
 }
 
-const decodeResponse = (value: unknown) => {
-  const record = typeof value === 'object' && value !== null ? value : {};
-  const result = Reflect.get(record, 'result');
-  const resultRecord =
-    typeof result === 'object' && result !== null ? result : undefined;
-  const candidates =
-    resultRecord === undefined
-      ? undefined
-      : Reflect.get(resultRecord, 'candidates');
-  const decodedResult =
-    resultRecord === undefined
-      ? result
-      : {
-          ...resultRecord,
-          createdAt: new Date(
-            String(Reflect.get(resultRecord, 'createdAt') ?? '')
-          ),
-          ...(Array.isArray(candidates)
-            ? {
-                candidates: candidates.map((candidate: unknown) => {
-                  const candidateRecord =
-                    typeof candidate === 'object' && candidate !== null
-                      ? candidate
-                      : {};
-                  const review = Reflect.get(candidateRecord, 'review');
-                  return {
-                    ...candidateRecord,
-                    review:
-                      typeof review === 'object' && review !== null
-                        ? {
-                            ...review,
-                            occurredAt: new Date(
-                              String(Reflect.get(review, 'occurredAt') ?? '')
-                            ),
-                          }
-                        : review,
-                  };
-                }),
-              }
-            : {}),
-        };
-  const timeRange = Reflect.get(record, 'timeRange');
-  const decodedTimeRange =
-    typeof timeRange === 'object' && timeRange !== null
-      ? {
-          start: new Date(String(Reflect.get(timeRange, 'start') ?? '')),
-          end: new Date(String(Reflect.get(timeRange, 'end') ?? '')),
-        }
-      : timeRange;
-  return Schema.decodeUnknownResult(AnalysisRunSchema)({
-    id: Reflect.get(record, 'id'),
-    workspaceId: Reflect.get(record, 'workspaceId'),
-    channelId: Reflect.get(record, 'channelId'),
-    timeRange: decodedTimeRange,
-    requestedBy: Reflect.get(record, 'requestedBy'),
-    status: Reflect.get(record, 'status'),
-    failureCategory: Reflect.get(record, 'failureCategory'),
-    result: decodedResult,
-    createdAt: new Date(String(Reflect.get(record, 'createdAt') ?? '')),
-  });
-};
-
-const decodeReviewResponse = (value: unknown) => {
-  const record = typeof value === 'object' && value !== null ? value : {};
-  return Schema.decodeUnknownResult(AnalysisDecisionReviewSchema)({
-    id: Reflect.get(record, 'id'),
-    candidateId: Reflect.get(record, 'candidateId'),
-    reviewerId: Reflect.get(record, 'reviewerId'),
-    action: Reflect.get(record, 'action'),
-    reason: Reflect.get(record, 'reason'),
-    occurredAt: new Date(String(Reflect.get(record, 'occurredAt') ?? '')),
-  });
-};
+const decodeResponse = Schema.decodeUnknownResult(
+  Schema.toCodecJson(AnalysisRunSchema)
+);
+const decodeReviewResponse = Schema.decodeUnknownResult(
+  Schema.toCodecJson(AnalysisDecisionReviewSchema)
+);
 
 /** Browser HTTP boundary for the first trusted server capability. */
 @Injectable({ providedIn: 'root' })

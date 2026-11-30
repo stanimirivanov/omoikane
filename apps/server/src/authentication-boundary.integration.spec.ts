@@ -92,6 +92,28 @@ describe('authenticated server entry against local Supabase', () => {
     });
   });
 
+  it('returns a public 400 for an impossible analysis date', async () => {
+    const { token } = await signIn('owner@omoikane.local');
+    app = await createServer();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workspaces/20000000-0000-4000-8000-000000000001/analysis-runs',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        channelId: '40000000-0000-4000-8000-000000000001',
+        timeRange: {
+          start: '2024-02-30T00:00:00Z',
+          end: '2024-03-02T00:00:00Z',
+        },
+      },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      status: 400,
+      code: 'invalid_request',
+    });
+  });
+
   it('starts and observes one channel-scoped deterministic Analysis Run', async () => {
     const { client, token } = await signIn('owner@omoikane.local');
     const { data: workspaces, error } = await client

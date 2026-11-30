@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { AnalysisTimestampSchema } from './analysis-timestamp';
 
 export const ANALYSIS_TIME_RANGE_MAX_DURATION_MILLISECONDS =
   31 * 24 * 60 * 60 * 1_000;
@@ -11,8 +12,8 @@ export const ANALYSIS_TIME_RANGE_MAX_DURATION_MILLISECONDS =
  * the start use case because that rule requires the current clock.
  */
 export const AnalysisTimeRangeSchema = Schema.Struct({
-  start: Schema.Date,
-  end: Schema.Date,
+  start: AnalysisTimestampSchema,
+  end: AnalysisTimestampSchema,
 }).pipe(
   Schema.check(
     Schema.makeFilter((range) => range.start.getTime() < range.end.getTime(), {

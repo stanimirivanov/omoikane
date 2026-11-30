@@ -1,3 +1,4 @@
+import { analysisTimestampPattern } from '@omoikane/domain/analysis';
 import { ApiProperty } from '@nestjs/swagger';
 import type { AnalysisDecisionReview } from '@omoikane/domain/analysis';
 
@@ -9,7 +10,11 @@ export class AnalysisDecisionReviewResponse {
   readonly action: 'confirm' | 'reject';
   @ApiProperty({ nullable: true, maxLength: 500, type: String })
   readonly reason: string | null;
-  @ApiProperty({ format: 'date-time' }) readonly occurredAt: string;
+  @ApiProperty({
+    format: 'date-time',
+    pattern: analysisTimestampPattern.source,
+  })
+  readonly occurredAt: string;
 
   constructor(review: AnalysisDecisionReview) {
     this.id = review.id;
