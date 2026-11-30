@@ -8,6 +8,18 @@ import {
 const decode = Schema.decodeUnknownSync(AnalysisTimeRangeSchema);
 
 describe('AnalysisTimeRangeSchema', () => {
+  it('round-trips leap-day UTC timestamps at millisecond precision', () => {
+    const json = Schema.toCodecJson(AnalysisTimeRangeSchema);
+    const range = Schema.decodeUnknownSync(json)({
+      start: '2024-02-29T12:00:00.123456+00:00',
+      end: '2024-03-01T12:00:00Z',
+    });
+    expect(Schema.encodeSync(json)(range)).toEqual({
+      start: '2024-02-29T12:00:00.123Z',
+      end: '2024-03-01T12:00:00.000Z',
+    });
+  });
+
   it('accepts an inclusive-start, exclusive-end 31-day range', () => {
     const start = new Date('2026-07-01T00:00:00.000Z');
     const end = new Date(

@@ -199,7 +199,7 @@ a canonical request identity, not the token or a Supabase user object.
   `/health/ready` because deployment probes consume them.
 - The OpenAPI JSON document is available at `/openapi.json`. An interactive UI
   may be enabled in local development but is not required in production.
-- JSON property names use `camelCase`; timestamps use UTC RFC 3339 strings;
+- JSON property names use `camelCase`; timestamps use UTC RFC 3339 strings. Analysis timestamps require a valid calendar date, time including seconds, and a UTC offset of `Z` or `+00:00`. Fractional seconds are optional and truncated to millisecond precision. Leap seconds are rejected. Responses use `toISOString()`;
   canonical identifiers remain opaque strings at the HTTP boundary and are
   decoded before application execution.
 

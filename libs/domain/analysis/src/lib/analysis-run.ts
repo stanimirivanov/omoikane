@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { AnalysisTimestampSchema } from './analysis-timestamp';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
@@ -33,7 +34,7 @@ export const AnalysisRunSchema = Schema.Struct({
   status: AnalysisRunStatusSchema,
   failureCategory: Schema.NullOr(AnalysisRunFailureCategorySchema),
   result: Schema.NullOr(AnalysisResultSchema),
-  createdAt: Schema.Date,
+  createdAt: AnalysisTimestampSchema,
 }).pipe(
   Schema.check(
     Schema.makeFilter(

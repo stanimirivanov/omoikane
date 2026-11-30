@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { AnalysisTimestampSchema } from './analysis-timestamp';
 import { ProfileIdSchema } from '@omoikane/domain/profile';
 import { AnalysisRunIdSchema } from './analysis-run-id';
 import { AnalysisResultSourceSchema } from './analysis-result-source';
@@ -35,7 +36,7 @@ export const AnalysisDecisionReviewSchema = Schema.Struct({
       Schema.check(Schema.isPattern(/^[^\r\n]+$/u))
     )
   ),
-  occurredAt: Schema.Date,
+  occurredAt: AnalysisTimestampSchema,
 });
 
 export const AnalysisFindingSchema = Schema.Struct({
@@ -87,7 +88,7 @@ export const WorkspaceMessageInventoryResultSchema = Schema.Struct({
   sourceTruncated: Schema.Boolean,
   sources: Schema.Array(AnalysisResultSourceSchema),
   finding: AnalysisFindingSchema,
-  createdAt: Schema.Date,
+  createdAt: AnalysisTimestampSchema,
 }).pipe(
   Schema.check(
     Schema.makeFilter(resultSourceInvariant, {
@@ -169,7 +170,7 @@ export const DecisionForensicsResultSchema = Schema.Struct({
   candidates: Schema.Array(AnalysisDecisionCandidateSchema).pipe(
     Schema.check(Schema.isMaxLength(20))
   ),
-  createdAt: Schema.Date,
+  createdAt: AnalysisTimestampSchema,
 }).pipe(
   Schema.check(
     Schema.makeFilter(resultSourceInvariant, {

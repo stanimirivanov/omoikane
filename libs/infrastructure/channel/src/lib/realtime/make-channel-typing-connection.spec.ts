@@ -1,4 +1,4 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Effect, Fiber, Schema, Stream } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import type { SupabaseChannelClient } from '../supabase-channel-client';
@@ -39,12 +39,48 @@ const makeClientStub = () => {
     channel,
     realtimeChannel,
     removeChannel,
-    subscribed: () => status?.('SUBSCRIBED'),
+    status: (value: string) => status?.(value),
     emit: (payload: unknown) => broadcast?.(payload),
   };
 };
 
 describe('makeChannelTypingConnection', () => {
+  it('releases a pending subscription without waiting for another status', async () => {
+    const stub = makeClientStub();
+    const fiber = Effect.runFork(
+      Effect.scoped(makeChannelTypingConnection(stub.client, channelId))
+    );
+    await vi.waitFor(() =>
+      expect(stub.realtimeChannel.subscribe).toHaveBeenCalledOnce()
+    );
+    await Effect.runPromise(Fiber.interrupt(fiber));
+    stub.status('SUBSCRIBED');
+    stub.status('CLOSED');
+    expect(stub.removeChannel).toHaveBeenCalledExactlyOnceWith(
+      stub.realtimeChannel
+    );
+  });
+
+  it('settles once on an early failure even when removal rejects', async () => {
+    const stub = makeClientStub();
+    stub.removeChannel.mockRejectedValueOnce(new Error('removal failed'));
+    const result = Effect.runPromise(
+      Effect.scoped(makeChannelTypingConnection(stub.client, channelId)).pipe(
+        Effect.flip
+      )
+    );
+    await vi.waitFor(() =>
+      expect(stub.realtimeChannel.subscribe).toHaveBeenCalledOnce()
+    );
+    stub.status('CHANNEL_ERROR');
+    stub.status('CLOSED');
+    stub.status('SUBSCRIBED');
+    expect((await result)._tag).toBe('ChannelTypingUnavailableError');
+    expect(stub.removeChannel).toHaveBeenCalledExactlyOnceWith(
+      stub.realtimeChannel
+    );
+  });
+
   it('publishes and observes on one scoped private channel', async () => {
     const stub = makeClientStub();
     const result = Effect.runPromise(
@@ -64,7 +100,7 @@ describe('makeChannelTypingConnection', () => {
     );
 
     await vi.waitFor(() => expect(stub.channel).toHaveBeenCalledOnce());
-    stub.subscribed();
+    stub.status('SUBSCRIBED');
     await vi.waitFor(() =>
       expect(stub.realtimeChannel.send).toHaveBeenCalledOnce()
     );

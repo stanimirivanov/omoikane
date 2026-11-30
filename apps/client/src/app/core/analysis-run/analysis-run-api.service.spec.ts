@@ -97,6 +97,15 @@ describe('AnalysisRunApiService', () => {
     vi.unstubAllGlobals();
   });
 
+  it('rejects an impossible nested review date', async () => {
+    const body = structuredClone(runResponse);
+    body.result.candidates[0].review.occurredAt = '2024-02-30T12:00:00Z';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)));
+    expect(await configureService().get(body.workspaceId, body.id)).toEqual(
+      Result.fail({ kind: 'unavailable' })
+    );
+  });
+
   it('decodes nested review timestamps in an Analysis Run projection', async () => {
     vi.stubGlobal(
       'fetch',

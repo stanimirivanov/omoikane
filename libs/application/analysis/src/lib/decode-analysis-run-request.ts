@@ -49,10 +49,9 @@ interface StartRequest extends ScopedRequest {
   readonly traceContext: AnalysisRunProcessingTraceContext;
 }
 
-const AnalysisTimeRangeRequestSchema = Schema.Struct({
-  start: Schema.DateFromString,
-  end: Schema.DateFromString,
-});
+const AnalysisTimeRangeRequestSchema = Schema.toCodecJson(
+  AnalysisTimeRangeSchema
+);
 
 export const readInputProperty = (input: unknown, key: string): unknown =>
   typeof input === 'object' && input !== null
@@ -107,14 +106,9 @@ export const decodeStartRequest = (
       readInputProperty(input, 'channelId'),
       'channelId'
     );
-    const decodedTimeRange = yield* decodeField(
+    const timeRange = yield* decodeField(
       AnalysisTimeRangeRequestSchema,
       readInputProperty(input, 'timeRange'),
-      'timeRange'
-    );
-    const timeRange = yield* decodeField(
-      AnalysisTimeRangeSchema,
-      decodedTimeRange,
       'timeRange'
     );
     const currentTime = yield* Clock.currentTimeMillis;
