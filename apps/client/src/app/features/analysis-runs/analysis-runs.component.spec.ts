@@ -1,15 +1,86 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Schema } from 'effect';
+import { Result, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalysisRunSchema } from '@omoikane/domain/analysis';
 import { ChannelIdSchema } from '@omoikane/domain/channel';
 import { WorkspaceIdSchema } from '@omoikane/domain/workspace';
+import { AnalysisRunApiService } from '@client/core/analysis-run/analysis-run-api.service';
 import { AnalysisRunsComponent } from './analysis-runs.component';
-import { AnalysisRunsStore } from './analysis-runs.store';
+import {
+  ANALYSIS_RUN_POLL_INTERVAL_MS,
+  AnalysisRunsStore,
+} from './analysis-runs.store';
 
 describe('AnalysisRunsComponent', () => {
+  it('retries a failed status check and follows the same run to completion', async () => {
+    const run = Schema.decodeUnknownSync(AnalysisRunSchema)({
+      id: '30000000-0000-4000-8000-000000000001',
+      workspaceId: '20000000-0000-4000-8000-000000000001',
+      channelId: '40000000-0000-4000-8000-000000000001',
+      timeRange: {
+        start: new Date('2026-08-04T12:00:00Z'),
+        end: new Date('2026-08-11T12:00:00Z'),
+      },
+      requestedBy: '10000000-0000-4000-8000-000000000001',
+      status: 'queued',
+      failureCategory: null,
+      result: null,
+      createdAt: new Date('2026-08-11T12:00:00Z'),
+    });
+    const start = vi.fn().mockResolvedValue(Result.succeed(run));
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce(Result.fail({ kind: 'unavailable' }))
+      .mockResolvedValueOnce(Result.succeed({ ...run, status: 'running' }))
+      .mockResolvedValueOnce(
+        Result.succeed({
+          ...run,
+          status: 'failed',
+          failureCategory: 'processing',
+        })
+      );
+    await TestBed.configureTestingModule({
+      imports: [AnalysisRunsComponent],
+      providers: [{ provide: AnalysisRunApiService, useValue: { start, get } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisRunsComponent);
+    fixture.componentRef.setInput('workspaceId', run.workspaceId);
+    fixture.componentRef.setInput('channelId', run.channelId);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const button = (label: string) =>
+      Array.from(element.querySelectorAll('button')).find(
+        (item) => item.textContent.trim() === label
+      );
+
+    vi.useFakeTimers();
+    try {
+      button('Start analysis')?.click();
+      await vi.advanceTimersByTimeAsync(ANALYSIS_RUN_POLL_INTERVAL_MS);
+      fixture.detectChanges();
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+        'unavailable'
+      );
+      const retry = button('Retry status');
+      expect.assert(retry);
+      retry.click();
+      retry.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Examining conversation');
+      expect(button('Retry status')).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(ANALYSIS_RUN_POLL_INTERVAL_MS * 2);
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Analysis could not be completed');
+      expect(get.mock.calls).toEqual(Array(3).fill([run.workspaceId, run.id]));
+      expect(start).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('renders the proposed finding and its evidence count', async () => {
     const workspaceId = Schema.decodeUnknownSync(WorkspaceIdSchema)(
       '20000000-0000-4000-8000-000000000001'
