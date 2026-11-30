@@ -13,22 +13,62 @@ import {
   AnalysisRunsStore,
 } from './analysis-runs.store';
 
+const activeRun = (status: 'created' | 'queued' | 'running') =>
+  Schema.decodeUnknownSync(AnalysisRunSchema)({
+    id: '30000000-0000-4000-8000-000000000001',
+    workspaceId: '20000000-0000-4000-8000-000000000001',
+    channelId: '40000000-0000-4000-8000-000000000001',
+    timeRange: {
+      start: new Date('2026-08-04T12:00:00Z'),
+      end: new Date('2026-08-11T12:00:00Z'),
+    },
+    requestedBy: '10000000-0000-4000-8000-000000000001',
+    status,
+    failureCategory: null,
+    result: null,
+    createdAt: new Date('2026-08-11T12:00:00Z'),
+  });
+
 describe('AnalysisRunsComponent', () => {
+  it.each([
+    ['created', 'Analysis accepted'],
+    ['queued', 'Analysis queued'],
+    ['running', 'Examining conversation'],
+  ] as const)(
+    'names the %s progress bar from its status heading',
+    async (status, name) => {
+      const run = activeRun(status);
+      await TestBed.configureTestingModule({
+        imports: [AnalysisRunsComponent],
+        providers: [
+          {
+            provide: AnalysisRunApiService,
+            useValue: {
+              start: vi.fn().mockResolvedValue(Result.succeed(run)),
+            },
+          },
+        ],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(AnalysisRunsComponent);
+      fixture.componentRef.setInput('workspaceId', run.workspaceId);
+      fixture.componentRef.setInput('channelId', run.channelId);
+      fixture.detectChanges();
+      await fixture.debugElement.injector.get(AnalysisRunsStore).start();
+      fixture.detectChanges();
+
+      const element: HTMLElement = fixture.nativeElement;
+      const heading = element.querySelector('h4');
+      expect(heading?.textContent).toBe(name);
+      const bar = element.querySelector('[role="progressbar"]');
+      expect.assert(bar);
+      const labelId = bar.getAttribute('aria-labelledby');
+      expect.assert(labelId);
+      expect(document.getElementById(labelId)).toBe(heading);
+    }
+  );
+
   it('retries a failed status check and follows the same run to completion', async () => {
-    const run = Schema.decodeUnknownSync(AnalysisRunSchema)({
-      id: '30000000-0000-4000-8000-000000000001',
-      workspaceId: '20000000-0000-4000-8000-000000000001',
-      channelId: '40000000-0000-4000-8000-000000000001',
-      timeRange: {
-        start: new Date('2026-08-04T12:00:00Z'),
-        end: new Date('2026-08-11T12:00:00Z'),
-      },
-      requestedBy: '10000000-0000-4000-8000-000000000001',
-      status: 'queued',
-      failureCategory: null,
-      result: null,
-      createdAt: new Date('2026-08-11T12:00:00Z'),
-    });
+    const run = activeRun('queued');
     const start = vi.fn().mockResolvedValue(Result.succeed(run));
     const get = vi
       .fn()
