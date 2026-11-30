@@ -38,53 +38,54 @@ export const makeChannelTypingConnection = (
         Result.Result<ChannelTypingEvent, ChannelTypingUnavailableError>
       >(64);
 
+    let state: 'connecting' | 'ready' | 'closed' = 'connecting';
+    // Own the channel before waiting for the provider's readiness callback.
     const realtimeChannel = yield* Effect.acquireRelease(
-      Effect.callback<
-        ReturnType<SupabaseChannelClient['channel']>,
-        ChannelTypingUnavailableError
-      >((resume) => {
-        let ready = false;
-        const channel = client
-          .channel(channelTypingTopic(channelId), {
-            config: { private: true, broadcast: { ack: true, self: false } },
-          })
-          .on('broadcast', { event: 'typing' }, (payload) => {
+      Effect.sync(() =>
+        client.channel(channelTypingTopic(channelId), {
+          config: { private: true, broadcast: { ack: true, self: false } },
+        })
+      ),
+      (channel) => {
+        state = 'closed';
+        return Effect.tryPromise(() => client.removeChannel(channel)).pipe(
+          Effect.ignore
+        );
+      }
+    );
+
+    yield* Effect.callback<void, ChannelTypingUnavailableError>((resume) => {
+      realtimeChannel
+        .on('broadcast', { event: 'typing' }, (payload) => {
+          if (state === 'ready') {
             PubSub.publishUnsafe(
               events,
               mapChannelTypingEvent(payload, channelId)
             );
-          })
-          .subscribe((status, channelError) => {
-            const failed =
-              status === 'CHANNEL_ERROR' ||
-              status === 'TIMED_OUT' ||
-              status === 'CLOSED';
-            if (status === 'SUBSCRIBED' && !ready) {
-              ready = true;
-              resume(Effect.succeed(channel));
-            } else if (failed) {
-              const failure = new ChannelTypingUnavailableError({
-                cause:
-                  channelError ??
-                  new Error(`Realtime channel changed to ${status}.`),
-              });
-              if (ready) PubSub.publishUnsafe(events, Result.fail(failure));
-              else
-                void client
-                  .removeChannel(channel)
-                  .finally(() => resume(Effect.fail(failure)));
-            }
-          });
-        return Effect.sync(() => {
-          if (!ready) void client.removeChannel(channel);
+          }
+        })
+        .subscribe((status, channelError) => {
+          if (state === 'closed') return;
+          if (status === 'SUBSCRIBED' && state === 'connecting') {
+            state = 'ready';
+            resume(Effect.void);
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            const failure = new ChannelTypingUnavailableError({
+              cause:
+                channelError ??
+                new Error(`Realtime channel changed to ${status}.`),
+            });
+            const wasReady = state === 'ready';
+            state = 'closed';
+            if (wasReady) PubSub.publishUnsafe(events, Result.fail(failure));
+            else resume(Effect.fail(failure));
+          }
         });
-      }),
-      (channel) =>
-        Effect.tryPromise({
-          try: () => client.removeChannel(channel),
-          catch: () => undefined,
-        }).pipe(Effect.ignore)
-    );
+    });
 
     return {
       events: Stream.fromPubSub(events).pipe(
