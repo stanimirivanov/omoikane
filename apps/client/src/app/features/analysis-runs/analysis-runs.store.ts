@@ -11,7 +11,10 @@ import {
 } from '@omoikane/domain/analysis';
 import type { ChannelId } from '@omoikane/domain/channel';
 import type { WorkspaceId } from '@omoikane/domain/workspace';
-import { AnalysisRunApiService } from '@client/core/analysis-run/analysis-run-api.service';
+import {
+  AnalysisRunApiService,
+  type AnalysisRunApiError,
+} from '@client/core/analysis-run/analysis-run-api.service';
 import { createInitialAnalysisRunsState } from './analysis-runs.state';
 
 export const ANALYSIS_RUN_POLL_INTERVAL_MS = 1_000;
@@ -41,7 +44,7 @@ export const AnalysisRunsStore = signalStore(
         }
       };
 
-      const message = (kind: string): string =>
+      const message = (kind: AnalysisRunApiError['kind']): string =>
         kind === 'not-found'
           ? 'This channel is no longer available for analysis.'
           : kind === 'authentication'
@@ -51,6 +54,17 @@ export const AnalysisRunsStore = signalStore(
               : kind === 'conflict'
                 ? 'This candidate was already reviewed. Its current state has been reloaded.'
                 : 'The Analysis Run service is currently unavailable.';
+
+      const reviewMessage = (kind: AnalysisRunApiError['kind']): string => {
+        switch (kind) {
+          case 'invalid-request':
+            return 'The review is invalid. Check your decision and optional reason.';
+          case 'not-found':
+            return 'This candidate is no longer available for review.';
+          default:
+            return message(kind);
+        }
+      };
 
       const decodeTimeRange = (): Result.Result<AnalysisTimeRange, unknown> =>
         Schema.decodeUnknownResult(AnalysisTimeRangeSchema)({
@@ -334,7 +348,7 @@ export const AnalysisRunsStore = signalStore(
             } else {
               patchState(store, {
                 reviewingCandidateId: null,
-                error: { message: message(result.failure.kind) },
+                error: { message: reviewMessage(result.failure.kind) },
               });
             }
             return false;
