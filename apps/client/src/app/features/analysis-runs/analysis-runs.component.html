@@ -56,6 +56,7 @@
   </div>
 
   @if (store.run(); as run) {
+    @let statusHeadingId = 'analysis-run-status-' + run.id;
     <div>
       <p class="visually-hidden" aria-live="polite">
         Analysis status: {{ run.status }}.
@@ -64,39 +65,51 @@
         @case ('created') {
           <article class="run-status">
             <div class="status-heading">
-              <h4>Analysis accepted</h4>
+              <h4 [id]="statusHeadingId">Analysis accepted</h4>
               <span class="status-badge">Created</span>
             </div>
             <p class="supporting-copy">
               Waiting to enter the processing queue.
             </p>
-            <mat-progress-bar class="run-progress" mode="indeterminate" />
+            <mat-progress-bar
+              class="run-progress"
+              mode="indeterminate"
+              [attr.aria-labelledby]="statusHeadingId"
+            />
             <p class="run-detail">Run {{ run.id }}</p>
           </article>
         }
         @case ('queued') {
           <article class="run-status">
             <div class="status-heading">
-              <h4>Analysis queued</h4>
+              <h4 [id]="statusHeadingId">Analysis queued</h4>
               <span class="status-badge">Queued</span>
             </div>
             <p class="supporting-copy">
               The request is waiting for an available processor.
             </p>
-            <mat-progress-bar class="run-progress" mode="indeterminate" />
+            <mat-progress-bar
+              class="run-progress"
+              mode="indeterminate"
+              [attr.aria-labelledby]="statusHeadingId"
+            />
             <p class="run-detail">Run {{ run.id }}</p>
           </article>
         }
         @case ('running') {
           <article class="run-status">
             <div class="status-heading">
-              <h4>Examining conversation</h4>
+              <h4 [id]="statusHeadingId">Examining conversation</h4>
               <span class="status-badge">Running</span>
             </div>
             <p class="supporting-copy">
               Building traceable findings from the selected messages.
             </p>
-            <mat-progress-bar class="run-progress" mode="indeterminate" />
+            <mat-progress-bar
+              class="run-progress"
+              mode="indeterminate"
+              [attr.aria-labelledby]="statusHeadingId"
+            />
             <p class="run-detail">Run {{ run.id }}</p>
           </article>
         }
