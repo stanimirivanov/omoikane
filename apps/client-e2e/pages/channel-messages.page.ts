@@ -16,7 +16,11 @@ export class ChannelMessagesPage {
   }
 
   message(content: string): Locator {
-    return this.page.getByRole('listitem').filter({ hasText: content }).last();
+    return this.page
+      .getByRole('list', { name: 'Channel messages' })
+      .locator(':scope > li')
+      .filter({ hasText: content })
+      .last();
   }
 
   editHistory(content: string): Locator {
