@@ -256,6 +256,15 @@ export const AnalysisRunsStore = signalStore(
           });
         },
 
+        canRetryStatus(): boolean {
+          const run = store.run();
+          return (
+            store.status() === 'failed' &&
+            run !== null &&
+            !isTerminal(run.status)
+          );
+        },
+
         async refresh(): Promise<boolean> {
           const workspaceId = store.workspaceId();
           const channelId = store.channelId();
