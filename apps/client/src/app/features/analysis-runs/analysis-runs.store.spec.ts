@@ -315,6 +315,30 @@ describe('AnalysisRunsStore', () => {
     expect(store.reviewingCandidateId()).toBeNull();
   });
 
+  it.each([
+    [
+      'invalid-request',
+      'The review is invalid. Check your decision and optional reason.',
+    ],
+    ['not-found', 'This candidate is no longer available for review.'],
+  ] as const)(
+    'explains a candidate review %s failure',
+    async (kind, message) => {
+      const { store, start, reviewCandidate } = configureStore();
+      start.mockResolvedValueOnce(Result.succeed(decisionRun));
+      reviewCandidate.mockResolvedValueOnce(Result.fail({ kind }));
+      store.selectScope(workspaceId, channelId);
+      await store.start();
+
+      await expect(
+        store.reviewCandidate(review.candidateId, 'confirm', '')
+      ).resolves.toBe(false);
+
+      expect(store.error()?.message).toBe(message);
+      expect(store.reviewingCandidateId()).toBeNull();
+    }
+  );
+
   it('reloads canonical review state after a competing review', async () => {
     const { store, start, get, reviewCandidate } = configureStore();
     const rejectedReview = { ...review, action: 'reject' as const };
